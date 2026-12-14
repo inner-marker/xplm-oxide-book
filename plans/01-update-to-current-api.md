@@ -49,4 +49,5 @@ The "Before saying a task is done" list in AGENTS.md.
 - [x] Decisions 1 to 5
 - [x] A: file names, appendices removed, `checks/` crate set up (2026-12-14). `checks/` lints AGENTS.md's sample rules (no panics, no `as`, SAFETY comments, no stdout); `cargo clippy --examples` there checks every sample.
 - [ ] A: chapters 1 to 6, one chunk each
+  - [x] 2 Barebones (2026-12-14): sample is `checks/examples/ch2_barebones.rs`; install by hand and with `cargo xplm-install`
 - [ ] B: per decision 2

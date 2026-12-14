@@ -1,12 +1,20 @@
 # Barebones Plugin
 
-This is the bare bones of an X-Plane plugin using the crate xplm_oxide.
+This chapter builds the smallest plugin that X-Plane will load. It shows up in **Plugins → Plugin Admin**, writes one line to the log, and does nothing else. Every later chapter starts from it.
 
-We will cover each part in detail.
+It assumes you can create a Rust project with Cargo. It doesn't assume you've written an X-Plane plugin before. The library's matching example is [`ex1_bare_bones`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex1_bare_bones.rs).
+
+## Create the crate
+
+A plugin is a Rust library, not a program. Create one with:
+
+```sh
+cargo new --lib barebones_plugin
+```
+
+Then make its `Cargo.toml` look like this:
 
 ```toml
-## Cargo.toml
-
 [package]
 name = "barebones_plugin"
 version = "0.1.0"
@@ -14,105 +22,34 @@ edition = "2024"
 
 [lib]
 crate-type = ["cdylib"]
+
+[dependencies]
+xplm-oxide = { git = "https://github.com/inner-marker/xplm-oxide" }
 ```
 
-```rust
-// src/lib.rs
-use xplm_oxide::*;
+**Why `cdylib`:** X-Plane loads plugins as dynamic libraries (a `.dylib` on macOS, a `.dll` on Windows, a `.so` on Linux), and calls functions in them by their C names. `cdylib` tells Cargo to build that kind of library.
 
-#[xplm_plugin]
+**Which X-Plane:** with its default features, xplm-oxide gives you every wrapper up to XPLM 4.4, and a plugin needs the X-Plane version of the newest function it calls. This plugin only logs, so it runs on any X-Plane 12. The features are explained in [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
+
+## The code
+
+Replace `src/lib.rs` with:
+
+```rust,no_run
+use xplm_oxide::prelude::*;
+
+#[xplm_plugin(
+    name = "Barebones Plugin in Rust",
+    signature = "com.example.barebones",
+    description = "A plugin that loads and logs a line, and nothing else."
+)]
+#[derive(Default)]
 pub struct BareBonesPlugin;
 
 impl Plugin for BareBonesPlugin {
-    fn plugin_start(&mut self) {}
-    fn plugin_stop(&mut self) {}
-    fn plugin_enable(&mut self) {}
-    fn plugin_disable(&mut self) {}
-    fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
-}
-
-x_plugin_start!(
-    BareBonesPlugin,
-    "Barebones Plugin in Rust",
-    "com.innermarker.barebones",
-    "A bare-bones plugin example in Rust, demonstrating the use of the xplm-oxide crate."
-);
-```
-
-This plugin does not do anything except register itself with X-Plane. It will be displayed in the plugin manager, but it will not have any functionality. We will add functionality in later examples.
-
-## Cargo.toml
-
-First, in `Cargo.toml`, we specify that the crate type is `cdylib`.
-
-X-Plane plugins are just dynamically-linked libraries (DLL) under the hood. The compiled code will not be a stand-alone executable, but rather a library that X-Plane will load at runtime.
-
-The file extensions will depend on the operating system:
-
-- `.dll` for Windows,
-- `.dylib` for macOS,
-- `.so` for Linux.
-
-In the case of the `barebones_plugin` example above, the compiled library will be named `barebones_plugin.dll`, `barebones_plugin.dylib`, or `barebones_plugin.so` depending on the target platform.
-
-## Building and Installing the Plugin
-
-Once we run `cargo build`, we need to copy the compiled file from `[crate]/target/debug` to the `X-Plane 12/Resources/plugins/[our plugin]/64/`. Then, we rename the file as follows:
-
-- Windows: `barebones_plugin.dll` => `win.xpl`
-- macOS: `barebones_plugin.dylib` => `mac.xpl`
-- Linux: `barebones_plugin.so` => `lin.xpl`
-
-To summarize, here are the steps:
-
-1. Build the plugin with `cargo build`. (or `cargo build --release` for a release build)
-2. Copy the compiled file from `[crate]/target/debug` (or `[crate]/target/release` for a release build) to `X-Plane 12/Resources/plugins/[our plugin]/64/`.
-3. Rename the file according to the platform.
-
-There should now be a file named `win.xpl`, `mac.xpl`, or `lin.xpl` in `X-Plane 12/Resources/plugins/[our plugin]/64/`.
-
----
-
-## Breaking Down lib.rs
-
-```rust
-use xplm_oxide::*;
-```
-
-In this section, we will discuss what each part of the `lib.rs` file does.
-
-### Importing the xplm_oxide Crate
-
-First, we import the crate `xplm_oxide` and all of its contents.
-
-At preseant, there is no `prelude` module in `xplm_oxide`, so we have to import everything. In the future, a `prelude` module may be added.
-
----
-
-### Defining the Plugin Struct
-
-```rust
-#[xplm_plugin]
-pub struct BareBonesPlugin;
-```
-
-Next, we define a `struct` that will represent our plugin. All plugins that are built using `xplm_oxide` are just a `struct`.
-
-In this case, we call it `BareBonesPlugin`. You can use any name you like.
-
-If you want to have access to any data during the life of the plugin, create fields here. You will see that in later examples in this book. For now, our barebones plugin does not use any data, so we leave the `struct` empty.
-
-Additionally at this step, we use the `#[xplm_plugin]` attribute macro to mark this `struct` as a plugin. This is required for the plugin to be recognized by X-Plane.
-
-This macro handles a number of tasks under the hood. Primarily, it exposes a few `unsafe extern "C"` functions that X-Plane will call at various points in the plugin's lifecycle.
-
----
-
-### Implimenting the Plugin Trait
-
-```rust
-impl Plugin for BareBonesPlugin {
-    fn plugin_start(&mut self) {}
+    fn plugin_start(&mut self) {
+        log!("barebones: started\n");
+    }
     fn plugin_stop(&mut self) {}
     fn plugin_enable(&mut self) {}
     fn plugin_disable(&mut self) {}
@@ -120,34 +57,145 @@ impl Plugin for BareBonesPlugin {
 }
 ```
 
-Next, we implement the `Plugin` trait for our `BareBonesPlugin` struct.
+That's the whole plugin. The rest of this chapter goes through it part by part, then builds and installs it.
 
-Note that there are five functions that we must implement. These functions are required by X-Plane.
+## The prelude
 
-1. `plugin_start`: This function is called when the plugin is first loaded by X-Plane. It is called only once during the lifetime of the plugin.
-2. `plugin_stop`: This function is called when the plugin is unloaded by X-Plane. It is called only once during the lifetime of the plugin.
-3. `plugin_enable`: This function is called when the plugin is enabled by X-Plane. It may be called multiple times during the lifetime of the plugin. When an X-Plane user opens the plugin manager in the simulator, they can enable or disable plugins. This function is called when the plugin is enabled.
-4. `plugin_disable`: This function is called when the plugin is disabled by X-Plane. It may be called multiple times during the lifetime of the plugin. When an X-Plane user opens the plugin manager in the simulator, they can enable or disable plugins. This function is called when the plugin is disabled.
-5. `plugin_receive_message`: This function is called when the plugin receives a message from another plugin. It may be called multiple times during the lifetime of the plugin. The message is passed as a `PluginMessage` struct.
-
-X-Plane does not require any particular functionality in these functions; they can be left empty. However, we will see in later examples that these functions are where we will implement the functionality of our plugin.
-
----
-
-### The x_plugin_start! Macro
-
-```rust
-x_plugin_start!(
-    BareBonesPlugin,
-    "Barebones Plugin in Rust",
-    "com.innermarker.barebones",
-    "A bare-bones plugin example in Rust, demonstrating the use of the xplm-oxide crate."
-);
+```rust,ignore
+use xplm_oxide::prelude::*;
 ```
 
-Finally, we use the `x_plugin_start!` macro to define the plugin's metadata. This macro takes four arguments:
+The prelude brings in everything a plugin usually needs: the `#[xplm_plugin]` attribute, the `Plugin` trait, the logging macros, and the wrappers for each part of the SDK. Every sample in this book starts with this line.
 
-1. The plugin `struct` that we defined earlier.
-2. The plugin's name, which will be displayed in the X-Plane plugin manager.
-3. The plugin's signature, which is a unique identifier for the plugin. It is recommended to use a reverse URL format for the signature, such as `com.innermarker.barebones`.
-4. The plugin's description, which will be displayed in the X-Plane plugin manager.
+## The plugin struct
+
+```rust,ignore
+#[xplm_plugin(
+    name = "Barebones Plugin in Rust",
+    signature = "com.example.barebones",
+    description = "A plugin that loads and logs a line, and nothing else."
+)]
+#[derive(Default)]
+pub struct BareBonesPlugin;
+```
+
+A plugin written with xplm-oxide is a struct. Anything the plugin keeps while it runs (a flight loop, a dataref, a window) becomes a field of this struct. This one keeps nothing, so it has no fields. You can give it any name.
+
+The `#[xplm_plugin(...)]` attribute is what makes the struct a plugin. It takes these arguments:
+
+| Argument | What it's for |
+| --- | --- |
+| `name` | The name shown in **Plugin Admin**. It mustn't be empty. |
+| `signature` | The plugin's unique ID. Other plugins find yours by it. It must be reverse-DNS style: at least two parts separated by dots, using letters, digits, `-` and `_` (e.g. `com.example.barebones`). Use a domain you own, so it can't clash with someone else's plugin. |
+| `description` | One line, shown in **Plugin Admin**. |
+| `new` (optional) | A function that builds the struct, e.g. `new = MyPlugin::new`. Without it, the struct is built with `Default::default()`, which is why this one has `#[derive(Default)]`. The [Flight Loops](./3_Flight_Loops.md) chapter uses `new`. |
+
+The strings are checked when the plugin compiles. A signature that isn't reverse-DNS, or a string longer than X-Plane's 255-byte limit, is a compile error rather than a surprise in X-Plane.
+
+**What the attribute does for you.** X-Plane talks to a plugin through five C functions with fixed names (`XPluginStart`, `XPluginStop`, `XPluginEnable`, `XPluginDisable` and `XPluginReceiveMessage`). The attribute writes them, and each one calls the matching method of your `Plugin` trait. On the way, it:
+
+- reports the name, signature and description to X-Plane;
+- starts the plugin's log file (see [Logging](#logging));
+- turns on native paths, so the file paths X-Plane gives you work with Rust's `std::fs` (on macOS, without it, X-Plane uses old-style `Disk:Folder:` paths);
+- catches any panic in your code and logs it. A panic that reached X-Plane would crash the simulator.
+
+It also stores the struct where your callbacks can reach it later. The [Flight Loops](./3_Flight_Loops.md) chapter shows how.
+
+## The Plugin trait
+
+```rust,ignore
+impl Plugin for BareBonesPlugin {
+    fn plugin_start(&mut self) {
+        log!("barebones: started\n");
+    }
+    fn plugin_stop(&mut self) {}
+    fn plugin_enable(&mut self) {}
+    fn plugin_disable(&mut self) {}
+    fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
+}
+```
+
+The `Plugin` trait has five methods, and you must write all five, even if they're empty. X-Plane calls them at these points:
+
+| Method | When X-Plane calls it | Use it to |
+| --- | --- | --- |
+| `plugin_start` | Once, when X-Plane loads the plugin (at start-up, or when plugins are reloaded). | Find datarefs and commands, create flight loops and menus. |
+| `plugin_enable` | Just after `plugin_start`, and again each time the user enables the plugin in **Plugin Admin**. | Start anything that should only run while the plugin is enabled. |
+| `plugin_disable` | When the user disables the plugin, and before `plugin_stop`. | Stop what `plugin_enable` started. |
+| `plugin_stop` | Once, when X-Plane unloads the plugin (when it quits, or reloads plugins). | Clean up. After this, the struct is dropped. |
+| `plugin_receive_message` | When X-Plane or another plugin sends this plugin a message, e.g. "an aircraft was loaded". | React to events in the simulator. |
+
+**Enabled and disabled.** While a plugin is disabled, X-Plane stops calling its callbacks, but anything it created stays. For example, `ex22_avionics` creates its cockpit device in `plugin_enable` and removes it in `plugin_disable`. If it kept the device while disabled, the device would stay on screen showing its last picture.
+
+**Cleaning up.** You rarely have to undo things by hand. xplm-oxide's handles (a `FlightLoop`, a `Menu`, a `Window`, …) unregister themselves when they're dropped. xplm-oxide drops the plugin struct just after `plugin_stop`, so a handle kept in a field is cleaned up then.
+
+`plugin_receive_message` gets a `PluginMessage`: who sent it (`from`), what it is (`message`, a number), and optional data. X-Plane's own messages can be decoded with `XPLMMessage::from_raw`, as `ex15_planes` does. This plugin ignores them all.
+
+**The oldest X-Plane.** The trait also has a constant, `MINIMUM_SDK`, which this plugin leaves at its default (`SdkVersion::V400`, any X-Plane 12). A plugin that needs a newer X-Plane sets it, and then refuses to start on an older one, with a line in `Log.txt` that says why. See [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
+
+## Logging
+
+```rust,ignore
+log!("barebones: started\n");
+```
+
+X-Plane doesn't show a plugin's standard output, so `println!` goes nowhere. Log with xplm-oxide's macros instead. They take the same arguments as `format!`:
+
+| Macro | Writes to |
+| --- | --- |
+| `log!` | Both of the files below (the default). |
+| `log_xplane!` | X-Plane's `Log.txt`, in the `X-Plane 12` folder. |
+| `log_plugin!` | The plugin's own log file, named after its signature (here `com.example.barebones_plugin_log.txt`). |
+| `log_to!(LogDestination::Both, ...)` | The destination you name. |
+
+End each message with `\n`: `Log.txt` is one file shared with X-Plane and every other plugin, and the macros don't add a new line for you. Starting each message with the plugin's name makes your lines easy to find there.
+
+## Build and install
+
+X-Plane looks for plugins in a `plugins` folder, laid out as `<name>/<platform>/<name>.xpl`. The `.xpl` file is the library Cargo built, renamed. There are two ways to put it there.
+
+### By hand
+
+Build the plugin:
+
+```sh
+cargo build --release
+```
+
+Then copy the library from `target/release/` into X-Plane, renamed:
+
+| Platform | Cargo builds | Install it as |
+| --- | --- | --- |
+| macOS | `libbarebones_plugin.dylib` | `X-Plane 12/Resources/plugins/barebones_plugin/mac_x64/barebones_plugin.xpl` |
+| Windows | `barebones_plugin.dll` | `X-Plane 12/Resources/plugins/barebones_plugin/win_x64/barebones_plugin.xpl` |
+| Linux | `libbarebones_plugin.so` | `X-Plane 12/Resources/plugins/barebones_plugin/lin_x64/barebones_plugin.xpl` |
+
+`Resources/plugins/` loads the plugin for every flight. A plugin can also live in an aircraft's folder (`Aircraft/<aircraft>/plugins/`) or a scenery package's (`Custom Scenery/<package>/plugins/`), and then it's loaded only with that aircraft or scenery.
+
+**On macOS, don't copy over a plugin X-Plane has loaded.** Overwriting the file in place kills a running X-Plane. Copy the new file next to it under another name, then rename it over the old one.
+
+### With `cargo xplm-install`
+
+xplm-oxide comes with a Cargo command that builds the plugin and installs it in one step. Install the command once:
+
+```sh
+cargo install --git https://github.com/inner-marker/xplm-oxide cargo-xplm-install
+```
+
+Then, in your plugin's folder:
+
+```sh
+cargo xplm-install --release --global
+```
+
+`--global` installs into `Resources/plugins/`. Without it, the command asks where to install: globally, into an aircraft, or into a scenery package. It finds X-Plane by itself, and prints which one it chose and why. Replacing a plugin that X-Plane has loaded is safe on macOS.
+
+It isn't on crates.io yet, and so far it's only been tried with X-Plane on macOS. Its options and limits are in the [cargo-xplm-install README](https://github.com/inner-marker/xplm-oxide/blob/master/crates/cargo-xplm-install/README.md).
+
+## Check that it loaded
+
+1. Restart X-Plane. X-Plane only loads plugins at start-up, or when you reload them.
+2. Open **Plugins → Plugin Admin**. "Barebones Plugin in Rust" should be in the list, enabled.
+3. Open `X-Plane 12/Log.txt` and search for `barebones: started`.
+
+If the plugin isn't in **Plugin Admin**, look in `Log.txt` for an error about loading it. A plugin in the wrong folder, or with the wrong name, isn't loaded at all.
