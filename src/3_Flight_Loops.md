@@ -1,170 +1,244 @@
 # Flight Loops
 
-We may want to accomplish some tasks occasionally while the X-Plane simulator and our plugin are running.
+A plugin often has work to do while the simulator runs: read a value every second, update something every frame. X-Plane runs that kind of work in a **flight loop**: a callback that X-Plane calls during its frame, on a schedule you choose.
 
-X-Plane provides a mechanism called the _flight loop_.
+This chapter adds a flight loop to the [barebones plugin](./2_Barebones.md). It's also where the plugin struct gets its first fields, and where a callback first reaches the plugin struct. The library's matching example is [`ex2_flight_loop`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex2_flight_loop.rs).
 
-## Creating a Flight Loop
+## The code
 
-We will continue filling out our barebones example.
+This plugin runs a flight loop once a second, counts the calls in a field of the plugin struct, and logs every tenth one:
 
-### Define the Flight Loop Field
+```rust,no_run
+use xplm_oxide::prelude::*;
 
-First, we need to define a field in our plugin's struct to hold the flight loop.
+/// How long X-Plane waits between calls to our flight loop, in seconds.
+const INTERVAL_SECONDS: f32 = 1.0;
 
-```rust
-#[xplm_plugin]
-pub struct DemoPlugin {
-  flight_loop: Option<FlightLoop>,
+/// Log a line every this many calls, so the log isn't flooded.
+const LOG_EVERY: u32 = 10;
+
+#[xplm_plugin(
+    name = "Flight Loop Plugin in Rust",
+    signature = "com.example.flight_loop",
+    description = "Runs a flight loop once a second and logs every tenth call.",
+    new = FlightLoopPlugin::new,
+)]
+pub struct FlightLoopPlugin {
+    /// The flight loop. `None` until `plugin_start` creates it.
+    flight_loop: Option<FlightLoop>,
+    /// How many times the flight loop has run.
+    calls: u32,
 }
-```
 
-### Initialize the Flight Loop Field
-
-Next, we need to impliment our own plugin and add a `new()` function. In the `new()` function, we will initialize the `flight_loop` field to `None`. We will set it up in the `plugin_start()` function.
-
-```rust
-impl DemoPlugin {
-  fn new() -> Self {
-    Self {
-      // initialize the flight_loop field to None. We will set it up in plugin_start.
-      flight_loop: None,
+impl FlightLoopPlugin {
+    fn new() -> Self {
+        Self {
+            flight_loop: None,
+            calls: 0,
+        }
     }
-  }
-}
-```
 
-### Register the Flight Loop Callback
-
-A callback function is a function that X-Plane will call at a specified interval. We will define a callback function in our plugin. Here is what that loops like. Next we will break down what all is happening here.
-
-```rust
-fn plugin_start(&mut self) {
-  // Create a flight loop and register its callback
-  let flight_loop_cb: FlightLoop = FlightLoop::create_plugin_fn(
-    FlightLoopPhase::AfterFlightModel,
-    Self::flight_loop_callback,
-    plugin_state,
-  ).expect("Failed to create flight loop");
-  flight_loop_cb.schedule_seconds(1.0, true);
-  self.flight_loop = Some(flight_loop_cb);
-}
-```
-
-First, note that we are in the `plugin_start()` function.
-
-We define a local variable to temporarily hold the flight loop callback. `let flight_loop_cb = FlightLoop::create_plugin_fn(...)`.
-
-There are three ways to create a flight loop callback:
-
-- `create(...)` - uses a closure to process information every flight loop.
-- `create_fn(...)` - Specifies a function that does **not** have access to our plugin struct's fields. If you do not need to store any state from frame to frame, this is the way.
-- `create_plugin_fn(...)` - Specifies a callback for a function that has access to our plugin's state at each callback. In other words, the callback has access to any of the `DemoPlugin` struct's fields.
-
-In this example, we used the `create_plugin_fn(...)` method. It takes three arguments:
-
-- An `Enum` for the `FlightLoopPhase`. This is an `Enum` that specifies when the callback should be called. In this case, we want it to be called after the flight model has been updated. The X-Plane API documentation cautions that some functions should only be called before or after the flight model is run. For instance, [`XPLMBeginWeatherUpdate()`](https://developer.x-plane.com/sdk/XPLMWeather/#XPLMBeginWeatherUpdate) from the Weather API should only be called before the flight model is run.
-- A function pointer to the callback function. In this case, we are using `Self::flight_loop_callback`. We will see where we put this function in a moment.
-- A pointer to the plugin's state. This macro is created by the `#[xplm_plugin]` attribute macro, so we do not need to create it ourselves.
-
-The `create_plugin_fn(...)` function returns a `Result<FlightLoop, FlightLoopError>`. We use the `expect()` method to panic if the flight loop could not be created. You could use some other error handling method if you prefer. For this example, we are OK with a panic at launch.
-
-Next, we need to schedule the first run of the flight loop. We have a few options for scheduleing the first run of the flight loop:
-
-- `schedule(interval: f32, relative_to_now: bool)` - Schedules the flight loop to run after either a specified number of seconds or loops. Whether the callback is called in seconds or loops depends on whether the number is positive, negative, or zero. If the number is positrive, the callback will run in some number of seconds. If the numer is negative, the callback will run in some number of flight loops. If the number is zero, the callback will not run until it is scheduled again.
-- `schedule_seconds(interval: f32, relative_to_now: bool)` - Schedules the flight loop to run after a specified number of seconds.
-- `schedule_loops(interval: u32, relative_to_now: bool)` - Schedules the flight loop to run after a specified number of loops.
-
-In this example, we scheduled the flight loop callback to run after 1 second.
-
-Finally, we store the flight loop callback in our plugin's `flight_loop` field.
-
-### Flight Loop Callback Function
-
-The final step in impliemnting a flight loop is to define the callback function. This function will be called for the firs time at the interval we specified in the `schedule_seconds()` method. THen, thereafter, it will be called at the interval we return from the callback function.
-
-The callback function takes three (plus one) arguments:
-
-- `&mut self` - A reference to our plugin's struct. This is how we can access any of the fields in our plugin's struct.
-- `_elapsed_since_last_call: f32` - The number of seconds that have elapsed since the last time this callback was called.
-- `_elapsed_since_last_flight_loop: f32` - The number of seconds that have elapsed since the last flight loop.
-- `_counter: i32` - A counter that increments each time the callback is called.
-
-The callback has one return, an `f32`. This return value is the number of seconds until the callback is called again. If you return a negative number, the callback will be called after that many flight loops. If you return zero, the callback will not be called again until it is scheduled again.
-
-```rust
-fn flight_loop_callback(&mut self, _elapsed_since_last_call: f32, _elapsed_since_last_flight_loop: f32, _counter: i32) -> f32 {
-    // Do some stuff here.
-
-    1.0 // return an f32.
-}
-```
-
-## Full Example
-
-```rust
-// src/lib.rs
-use xplm_oxide::*;
-
-// Define the struct for our plugin, using the `#[xplm_plugin]` attribute macro.
-#[xplm_plugin]
-pub struct DemoPlugin {
-  flight_loop: Option<FlightLoop>,
-}
-
-// Implement our Plugin
-impl DemoPlugin {
-  // Initialize all fields. Flight loop fields are initialized to `None`.
-  fn new() -> Self {
-    Self {
-      // initialize the flight_loop field to None. We will set it up in plugin_start.
-      flight_loop: None,
+    /// The flight loop callback. X-Plane calls it, and it gets the plugin struct as `self`.
+    fn on_flight_loop(
+        &mut self,
+        elapsed_since_last_call: f32,
+        _elapsed_since_any_loop: f32,
+        _counter: i32,
+    ) -> f32 {
+        self.calls = self.calls.saturating_add(1);
+        if self.calls.is_multiple_of(LOG_EVERY) {
+            log!(
+                "flight_loop: call {}, {elapsed_since_last_call:.2} s since the last one\n",
+                self.calls
+            );
+        }
+        // Call again in INTERVAL_SECONDS seconds.
+        INTERVAL_SECONDS
     }
-  }
-
-  // Fliight loop callback with the required signature.
-  fn flight_loop_callback(&mut self, _elapsed_since_last_call: f32, _elapsed_since_last_flight_loop: f32, _counter: i32) -> f32 {
-    // Do some stuff here.
-
-    1.0 // return an f32.
-  }
 }
 
-// Impliment the Plugin trait for our plugin struct.
-impl Plugin for DemoPlugin {
-    /// Required function called when the plugin is first loaded by X-Plane.
+impl Plugin for FlightLoopPlugin {
     fn plugin_start(&mut self) {
-      // Create a flight loop and register its callback
-      let flight_loop_cb = FlightLoop::create_plugin_fn(
-        FlightLoopPhase::AfterFlightModel,
-        Self::flight_loop_callback,
-        plugin_state,
-      ).expect("Failed to create flight loop");
-      flight_loop_cb.schedule_seconds(1.0, true);
-      self.flight_loop = Some(flight_loop_cb);
+        match FlightLoop::create_plugin_fn::<Self>(
+            FlightLoopPhase::AfterFlightModel,
+            Self::on_flight_loop,
+        ) {
+            Ok(flight_loop) => {
+                // A new flight loop doesn't run until it's scheduled.
+                flight_loop.schedule_seconds(INTERVAL_SECONDS, true);
+                self.flight_loop = Some(flight_loop);
+            }
+            // Don't panic: log it, and the plugin stays loaded without its flight loop.
+            Err(err) => log!("flight_loop: couldn't create the flight loop: {err}\n"),
+        }
     }
 
-    /// Required function called when the plugin is unloaded by X-Plane.
     fn plugin_stop(&mut self) {
-      // Remove the flight loop when the plugin is stopped
-      self.flight_loop = None;
+        // Dropping the handle destroys the flight loop.
+        self.flight_loop = None;
     }
 
-    /// Required function called when the plugin is enabled by X-Plane.
     fn plugin_enable(&mut self) {}
-
-    /// Required function called when the plugin is disabled by X-Plane.
     fn plugin_disable(&mut self) {}
-
-    /// Required function called when the plugin receives a message from another plugin.
     fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
 }
-
-// Register the plugin with X-Plane using the `x_plugin_start!` macro.
-x_plugin_start!(
-    DemoPlugin,
-    "Demo Plugin in Rust",
-    "com.innermarker.demo",
-    "A demo plugin example in Rust, demonstrating the use of the xplm-oxide crate."
-);
 ```
+
+Build and install it as in [Build and install](./2_Barebones.md#build-and-install). After about ten seconds in a flight, `Log.txt` has a line like `flight_loop: call 10, 1.01 s since the last one`.
+
+## The plugin struct's fields
+
+```rust,ignore
+pub struct FlightLoopPlugin {
+    flight_loop: Option<FlightLoop>,
+    calls: u32,
+}
+```
+
+The struct now keeps two things while the plugin runs:
+
+- **`flight_loop`**, the handle X-Plane gave us for the flight loop. The flight loop exists for as long as the handle does: dropping it destroys the flight loop. So the handle has to be kept somewhere that lives as long as the plugin, and the plugin struct is that place. It's an `Option` because the flight loop is created in `plugin_start`, after the struct is built.
+- **`calls`**, ordinary data that the callback updates.
+
+## Building the struct with `new`
+
+```rust,ignore
+#[xplm_plugin(
+    // ...
+    new = FlightLoopPlugin::new,
+)]
+```
+
+The barebones plugin was built with `Default::default()`. This one names a function instead, with the attribute's `new` argument. xplm-oxide calls it when X-Plane loads the plugin, just before `plugin_start`.
+
+Here `#[derive(Default)]` would build the same struct. `new` is for when the starting values aren't the defaults, or when you want to see them written out. It must take no arguments and return the struct.
+
+Keep `new` to plain starting values, and create flight loops, find datarefs and so on in `plugin_start`. Those can fail, and `plugin_start` is where the plugin is running and can log what went wrong and carry on.
+
+## Creating the flight loop
+
+```rust,ignore
+match FlightLoop::create_plugin_fn::<Self>(
+    FlightLoopPhase::AfterFlightModel,
+    Self::on_flight_loop,
+) {
+    Ok(flight_loop) => {
+        flight_loop.schedule_seconds(INTERVAL_SECONDS, true);
+        self.flight_loop = Some(flight_loop);
+    }
+    Err(err) => log!("flight_loop: couldn't create the flight loop: {err}\n"),
+}
+```
+
+`FlightLoop::create_plugin_fn` takes two arguments:
+
+1. **The phase:** when in X-Plane's frame the callback runs.
+   - `FlightLoopPhase::BeforeFlightModel`: before X-Plane works out the physics for this frame. Some SDK calls must be made here. For example, the weather API only works from a before-flight-model flight loop (see `ex16_weather`).
+   - `FlightLoopPhase::AfterFlightModel`: after the physics. Use it to read the results, or to adjust them by writing datarefs. The SDK warns against creating things or initialising in this phase.
+2. **The callback:** here, `Self::on_flight_loop`, a method of the plugin struct.
+
+It returns a `Result`, because X-Plane can refuse to create the flight loop. **Handle the error; don't `unwrap` it.** A panic in `plugin_start` doesn't crash X-Plane (xplm-oxide catches it), but the plugin doesn't start at all. Logging the error and carrying on leaves the rest of the plugin working.
+
+## Scheduling it
+
+A new flight loop doesn't run until you schedule it. `FlightLoop` has these methods:
+
+| Method | The next call |
+| --- | --- |
+| `schedule_seconds(seconds, relative_to_now)` | After `seconds` seconds. |
+| `schedule_loops(loops, relative_to_now)` | After `loops` flight loops (frames). |
+| `schedule_every_frame()` | At the next flight loop. |
+| `schedule(interval, relative_to_now)` | X-Plane's raw form: a positive `interval` is seconds, a negative one is flight loops. |
+| `deactivate()` | Not until it's scheduled again. The flight loop still exists. |
+
+`relative_to_now` says what the time counts from. With `true`, it counts from now. With `false`, it counts from the last time the callback ran (or from when it was created, if it hasn't run yet). Use `true` unless you have a reason not to.
+
+Scheduling with `0` seconds or `0` loops deactivates the flight loop.
+
+## The callback
+
+```rust,ignore
+fn on_flight_loop(
+    &mut self,
+    elapsed_since_last_call: f32,
+    _elapsed_since_any_loop: f32,
+    _counter: i32,
+) -> f32 {
+    // ...
+    INTERVAL_SECONDS
+}
+```
+
+The callback for `create_plugin_fn` is a method of the plugin struct, so it gets `&mut self` and can use and change the struct's fields. X-Plane passes it three more values:
+
+| Argument | What it is |
+| --- | --- |
+| `elapsed_since_last_call` | Seconds of real time since this callback last ran. |
+| `elapsed_since_any_loop` | Seconds of real time since X-Plane last ran any flight loop. |
+| `counter` | X-Plane's flight loop counter. It goes up by one every flight loop, whether or not your callback ran, so it counts frames, not your calls. |
+
+The SDK itself says these aren't very useful for timing. For simulator time, read a dataref (see [Datarefs](./4_Datarefs.md)).
+
+**The return value schedules the next call**, in the same form as `schedule`:
+
+| Return | The next call |
+| --- | --- |
+| A positive number | After that many seconds. |
+| A negative number | After that many flight loops: `-1.0` is the next frame. |
+| `0.0` | None. The flight loop is deactivated until you schedule it again. |
+
+X-Plane calls a timed callback at the first frame after the time is up, never before. So a callback returning `1.0` runs a little more than a second apart (`1.01 s` in the log line above).
+
+**Run as rarely as you can.** Every callback costs frame time, even one that does nothing. If a value only needs checking once a second, don't check it every frame. Return `0.0` when the callback has nothing to do, and schedule it again when it does.
+
+**A panic in a callback** is caught and logged, and the flight loop is deactivated, as if it returned `0.0`.
+
+## How the callback reaches the plugin struct
+
+X-Plane calls the callback, not your code, so how does it get `&mut self`? `#[xplm_plugin]` keeps the plugin struct in storage of its own, and `create_plugin_fn` looks it up each time X-Plane calls the flight loop. It does that with `with_state`, which the attribute adds to your struct:
+
+```rust,ignore
+let result = FlightLoopPlugin::with_state(|plugin| plugin.calls);
+```
+
+`with_state` runs the closure with `&mut` the plugin struct, and returns a `Result`. It fails in two cases (a `StateError`):
+
+- **`StateError::Busy`:** the plugin struct is already in use further up the call stack. This happens when your code calls X-Plane, and X-Plane calls one of your callbacks before returning. For example, plugin code inside `with_state` calls `Command::once` on a command that the same plugin handles: X-Plane runs the handler before `once` returns. Rust can't give out a second `&mut` to the same struct, so the inner callback gets `Busy` instead of the struct.
+- **`StateError::NotLoaded`:** the plugin struct doesn't exist (before `plugin_start`, after `plugin_stop`).
+
+`create_plugin_fn` handles both for you. If the struct is busy, it logs that and tries again next frame (it returns `-1.0`). If the plugin isn't loaded, it deactivates the flight loop (returns `0.0`). xplm-oxide's other `*_plugin_fn` helpers also handle both cases for you, in the way that suits their callback. When you call `with_state` yourself, you handle the `Result`.
+
+## Other ways to create a flight loop
+
+`create_plugin_fn` is the one to use when the callback needs the plugin struct. There are two others:
+
+| Function | The callback is | Use it when |
+| --- | --- | --- |
+| `FlightLoop::create(phase, closure)` | A closure, `FnMut(f32, f32, i32) -> f32`. It can own data it moved in. | The callback keeps its own state, apart from the plugin struct. |
+| `FlightLoop::create_fn(phase, function)` | A plain function, `fn(f32, f32, i32) -> f32`. | The callback needs no state. `ex2_flight_loop` uses this. |
+| `FlightLoop::create_plugin_fn::<T>(phase, method)` | A method of the plugin struct, `fn(&mut T, f32, f32, i32) -> f32`. | The callback uses the plugin struct's fields. |
+
+For example, a closure that keeps its own count:
+
+```rust,ignore
+let mut calls: u32 = 0;
+let flight_loop = FlightLoop::create(FlightLoopPhase::AfterFlightModel, move |_, _, _| {
+    calls = calls.saturating_add(1);
+    log!("closure: call {calls}\n");
+    1.0
+});
+```
+
+All three return the same `Result<FlightLoop, FlightLoopCreateError>`, and the flight loop is scheduled, kept and dropped the same way.
+
+## Stopping it
+
+```rust,ignore
+fn plugin_stop(&mut self) {
+    self.flight_loop = None;
+}
+```
+
+Setting the field to `None` drops the handle, which destroys the flight loop. This line isn't strictly needed: xplm-oxide drops the whole plugin struct after `plugin_stop`, and the handle with it. It's there to make the clean-up easy to see.
+
+To stop a flight loop for a while without destroying it, call `deactivate()`, or return `0.0` from the callback.

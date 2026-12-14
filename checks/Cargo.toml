@@ -42,3 +42,11 @@ unused_results = "deny"
 [[example]]
 name = "ch2_barebones"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch3_flight_loop"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch3_fragments"
+crate-type = ["cdylib"]
