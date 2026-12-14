@@ -8,6 +8,20 @@ X-Plane names datarefs in a way resembling a file path. The elevation dataref is
 
 As authors, we only use the path intially to get a _handle_ to the dataref. The _handle_ is a non-human readable (gibberish) value that out plugin and X-Plane understand that we use to read and write values. We will never need to know the _handles_ exact value; we use struct fields with human-readable names to store the _handle_, and functions to interact with the dataref.
 
+## General Functions
+
+The XPLM API provides a few general functions that do not go directly towards finding, creating, reading, and writing datarefs.
+
+### count_datarefs()
+
+Returns the total number of datarefs that have been registered in X-Plane.
+
+```rust
+let num_datarefs: u32 = count_datarefs();
+```
+
+
+
 ## Steps to Use a Dataref
 
 1. Declare a struct field as `Option<Dataref[type]>`

@@ -86,14 +86,14 @@ The final step in impliemnting a flight loop is to define the callback function.
 The callback function takes three (plus one) arguments:
 
 - `&mut self` - A reference to our plugin's struct. This is how we can access any of the fields in our plugin's struct.
-- `_elapsed_since_last_call: f64` - The number of seconds that have elapsed since the last time this callback was called.
-- `_elapsed_since_last_flight_loop: f64` - The number of seconds that have elapsed since the last flight loop.
+- `_elapsed_since_last_call: f32` - The number of seconds that have elapsed since the last time this callback was called.
+- `_elapsed_since_last_flight_loop: f32` - The number of seconds that have elapsed since the last flight loop.
 - `_counter: i32` - A counter that increments each time the callback is called.
 
 The callback has one return, an `f32`. This return value is the number of seconds until the callback is called again. If you return a negative number, the callback will be called after that many flight loops. If you return zero, the callback will not be called again until it is scheduled again.
 
 ```rust
-fn flight_loop_callback(&mut self, _elapsed_since_last_call: f64, _elapsed_since_last_flight_loop: f64, _counter: i32) -> f32 {
+fn flight_loop_callback(&mut self, _elapsed_since_last_call: f32, _elapsed_since_last_flight_loop: f32, _counter: i32) -> f32 {
     // Do some stuff here.
 
     1.0 // return an f32.
@@ -112,9 +112,9 @@ pub struct DemoPlugin {
   flight_loop: Option<FlightLoop>,
 }
 
-// Impliment our Plugin
+// Implement our Plugin
 impl DemoPlugin {
-  // Initialize all ifelds. FLight lop fields are initialized to `None`.
+  // Initialize all fields. Flight loop fields are initialized to `None`.
   fn new() -> Self {
     Self {
       // initialize the flight_loop field to None. We will set it up in plugin_start.
@@ -123,7 +123,7 @@ impl DemoPlugin {
   }
 
   // Fliight loop callback with the required signature.
-  fn flight_loop_callback(&mut self, _elapsed_since_last_call: f64, _elapsed_since_last_flight_loop: f64, _counter: i32) -> f32 {
+  fn flight_loop_callback(&mut self, _elapsed_since_last_call: f32, _elapsed_since_last_flight_loop: f32, _counter: i32) -> f32 {
     // Do some stuff here.
 
     1.0 // return an f32.
