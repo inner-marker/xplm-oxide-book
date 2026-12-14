@@ -1,476 +1,246 @@
 # Commands
 
-This section will cover working with commands.
+A command is an action in X-Plane: "toggle the landing gear", "pause", "flaps down one notch". The user runs commands with keys, joystick buttons and clicks in the cockpit. Plugins can run them too, react when they run, and create new ones.
 
-This section will follow the example in the xplm-oxide crate called `examples/ex5_three_position_switch.rs`.
+Datarefs are *values*; commands are *actions*. A plugin that wants to know the gear's position reads a dataref. A plugin that wants to move the gear lever the way the pilot would runs a command.
 
-You can create new commands and write a function to handle the command. You can also find a command and add functionality to it before X-Plane or other plugins deal with it. You can even entirely override a command.
+This chapter creates a command and handles it, and handles one of X-Plane's own. It uses the plugin struct and callbacks from the [Flight Loops](./3_Flight_Loops.md) chapter. The library's matching examples are [`ex4_commands`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex4_commands.rs) and [`ex5_three_position_switch`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex5_three_position_switch.rs), which drives a cockpit switch with two commands and a dataref.
 
-Commands all have a name that looks like a path. For instance, the command to pause the simulator is called `sim/operation/pause_toggle`. Commands also have a description. In this case, the description for the `pause_toggle` command is:
+## What a command is
 
-> Toggle simulation paused state.
+Like datarefs, commands have permanent names that look like paths, e.g. `sim/flight_controls/landing_gear_toggle`. X-Plane's own start with `sim/`. Their list is in `X-Plane 12/Resources/plugins/Commands.txt`, one per line, with a description:
 
-
-
-## Steps to Create a Command
-
-These are the steps to create a custom command.
-
-1. Define a struct field for an `Option<Command>` and another for an `Option<CommandHandler>`.
-2. Initialize both the `Command` and `CommandHandler` to `None` in the `new()` method.
-3. In `plugin_start()`, create the new command and save its refrence in the plugin struct
-   1. Alternatively, find a command and store its refrence
-4. In `plugin_start()` immedielty after the previous step, register the command handler function.
-5. In `plugin_stop()`, unregister the command handler and destroy the command by setting both fields to `None`
-6. Impliment a the command handler function.
-
-Let's examine each of those steps in more detail.
-
-## Example Walk-Through
-
-We will write a plugin that impliments the three-position battery/alternator switches that some airplanes have. The switch has three positons: Off, Battery, and Battery+Alternator.
-
-We will create two commands:
-
-1. Switch up one position
-2. Switch down one position
-
-### Declare the Struct Fields.
-
-Whether you are creating a new command or finding an existing one, you will need to declare struct fields to hold the `Command` and `CommandHandler`.
-
-```rust
-#[xplm_plugin]
-struct ThreePositionSwitchPlugin {
-    // Datarefs here
-
-    // Commands and handlers
-    switch_up_cmd: Option<Command>,
-    switch_down_cmd: Option<Command>,
-
-    switch_up_cmd_handler: Option<CommandHandler>,
-    switch_down_cmd_handler: Option<CommandHandler>,
-
-    // Flight Loop here
-
-    // ...
-}
+```text
+sim/operation/pause_toggle                         Toggle simulation paused state.
 ```
 
-### Initialize the Fields
+**A command has three phases**, like a button:
 
-All fields should be initialized to `None` in the `new()` method.
+| Phase | When |
+| --- | --- |
+| `CommandPhase::Begin` | The command starts: the key or button goes down. |
+| `CommandPhase::Continue` | It's still held down. X-Plane sends this again and again until the key is released. |
+| `CommandPhase::End` | It ends: the key or button comes up. |
 
-```rust
-impl ThreePositionSwitchPlugin {
-    pub fn new() -> Self {
+A quick press still gets `Begin` and `End`, and may get no `Continue` at all.
+
+## The code
+
+This plugin creates a command, `example/commands/count`, that counts its presses and logs how long each one was held. It also counts uses of X-Plane's pause command, without changing what it does:
+
+```rust,no_run
+use xplm_oxide::prelude::*;
+
+/// The command this plugin creates.
+const COUNT_COMMAND: &str = "example/commands/count";
+
+/// X-Plane's command that pauses and unpauses the simulator.
+const PAUSE_COMMAND: &str = "sim/operation/pause_toggle";
+
+#[xplm_plugin(
+    name = "Commands Plugin in Rust",
+    signature = "com.example.commands",
+    description = "Creates a command that counts presses, and counts uses of X-Plane's pause command.",
+    new = CommandsPlugin::new,
+)]
+pub struct CommandsPlugin {
+    /// Our handlers. Dropping one unregisters it.
+    count_handler: Option<CommandHandler>,
+    pause_handler: Option<CommandHandler>,
+    /// How many times our command has been pressed.
+    presses: u32,
+    /// How many `Continue` calls the current press has had while held down.
+    continue_calls: u32,
+    /// How many times the pause command has been used.
+    pauses: u32,
+}
+
+impl CommandsPlugin {
+    fn new() -> Self {
         Self {
-            // Datarefs here
-
-            // Commands and handlers
-            switch_up_cmd: None,
-            switch_down_cmd: None,
-            switch_up_cmd_handler: None,
-            switch_down_cmd_handler: None,
-
-            // Flight Loop here
+            count_handler: None,
+            pause_handler: None,
+            presses: 0,
+            continue_calls: 0,
+            pauses: 0,
         }
     }
 
-    // ...
-}
-```
-
-### Create Commands
-
-In the `plugin_start()` funciton, we create the commands. We call `Command::crerate(...)`.  We pass in the two things we discussed earlier: the name and description. Note that `create()` returns a `Result<Command, CommandError>` that we need to handle.
-
-In the `Err` case, we are using another feature of this crate to log a message to the X-Plane `Log.txt` and a plugin-specific log file. More on logging will be said in another section of this book.
-
-```rust
-// in plugin_start()
-self.switch_down_cmd = match Command::create(
-    "example_plugin/switches/master_switch_down", // name
-    "Move master switch down", // description
-) {
-    Ok(cmd) => Some(cmd),
-    Err(err) => {
-        log_to(LogDestination::Both, format!("three_position_switch: failed to create switch down command: {err}\n"));
-        None
-    }
-};
-```
-
-### Register Command Handler the Function
-
-A command is nothing if it does nothing. Therefore, we need to tell X-Plane what function to call in our plugin to handle the command when it happens.
-
-The command handler registration should follow immediately after creating the command within the `plugin_start()` function.
-
-Because the __command__ is stored as an `Option<Command>`, we need to use `if let` to safely access it. We can use the pattern below to register the struct method `Self::switch_down_command_handler()` as the callback function.
-
-The function `register_plugin_handler()` takes three arguements:
-
-- `before_xplane: bool` - If true, X-Plane calls our handler before its own handler for this command. This rarely matters for custom commands.
-- `handler: fn(&mut Self, CommandRef, CommandPhase) -> CommandResult` - The function to call when the command is triggered. It must have the signature shown here.
-- `state_accessor: plugin_state` - A mutable reference to the plugin state, allowing the handler to modify the plugin's data. This is a value created when we invoke `#[xplm_plugin]` on our plugin struct. We need to pass it to command handlers if we intend to work with any datarefs or other plugin struct fields.
-
-```rust
-if let Some(switch_down_cmd) = &self.switch_down_cmd {
-    self.switch_down_cmd_handler = Some(switch_down_cmd.register_plugin_handler(
-        true,
-        Self::switch_down_command_handler,
-        plugin_state,
-    ));
-}
-```
-
-### Unregister Command Handler
-
-When the plugin stops, we should unregister the command handlers to clean up properly. This is done in the `plugin_stop()` function. 
-
-```rust
-fn plugin_stop(&mut self) {
-  self.switch_up_cmd = None;
-  self.switch_down_cmd = None;
-    self.switch_up_cmd_handler = None;
-    self.switch_down_cmd_handler = None;
-}
-```
-
-### Write the Command Handler
-
-When we impliment our plugin struct, we can write command handler functions. The function signature must look like:
-
-```rust
-fn switch_up_command_handler(&mut self, phase: CommandPhase) -> CommandHandlerResult {
-```
-
-The `phase` arguement is important. It tells us whether a command is just begining to be executed, continuing to be executed from the previous frame, or finishing.
-
-For instance, You may want to fire a missile the instant a pilot presses the trigger: that would execute on `CommandPhase::Begin`. You may want to keep re-executing a task while the pilot holds a button; here you use `CommandPhase::COntinue`. Finally, you may want to execute some other function only when the pilot releases the button: `CommandPhase::End`.  You could use `if` or `match` statements to handle the cases.
-
-The final thing to do in your command handler is to return a `CommandHandlerResult`. This is an `Enum` that tells X-Plane whether to continue processing the command or not.
-
-- `CommandHandlerResult::Continue` - Let X-Plane and other plugins continue processing the command.
-- `CommandHandlerResult::Consume` - Stop X-Plane and other plugins from processing the command. This is useful if you want to override a command.
-
-Here is a cut-down example of the command handler function for the switch_up command.
-
-```rust
-fn switch_up_command_handler(&mut self, phase: CommandPhase) -> CommandHandlerResult {
-
-  //get dataref values you will need here
-
-  match phase {
-    CoommandPhase::Begin => {
-      // Do something when the command begins
-    },
-    CommandPhase::Continue => {
-      // Do something while the command is being held
-    },
-    CommandPhase::End => {
-      // Do something when the command ends
-    }
-  }
-
-  // set dataref values here
-
-  // Always return a `CommandHandlerResult`
-  CommandHandlerResult::Continue
-}
-```
-
-## Example Full Code
-
-`ex5_three_position_switch.rs`
-
-```rust
-//! This example combines multiple concepts to impliment a three-position switch.
-//! 
-//! Some Cessna airplanes have a three-position master switch. The positions are:
-//! - Off: battery and alternator are off
-//! - Battery: battery is on, alternator is off
-//! - Both: battery and alternator are both on
-//! 
-//! In order to simulate this functiuonality in the plugin and the 3D model, we will need a few things.
-//! 1. a dataref to track the switch positon. Blender visual animations will use this dataref.
-//! 2. Write access to he battery and alternator (generator) datarefs from X-Plane. As the pilot moves
-//!    the switch, we will update the battery and alternator datarefs to match the switch position.
-//! 3. Commands to move the switch up or down one position. A designer in Blender would attach these commands
-//!    to a manipulator in the 3D `cockpit.obj` file.
-//! 
-//! Note that the handlers for the two commands change only the value of our custom dataref
-//! for our three-position switch. In the flight loop is where we update the values for
-//! the battery (DataRefInt) and the alternator (DataRefIntArray) based on the value of the 
-//! custom switch position dataref.
-//! 
-//! The alternator dataref is called "generator_on" because it is used for both generators and 
-//! alternators in X-Plane. Also, the generator dataref refers to an integer array. We only care about 
-//! Alternator #1, which is the first element of that array. Setting that element to 1 turns the 
-//! alternator on, and setting it to 0 turns the alternator off.
-
-use xplm_oxide::*;
-
-#[xplm_plugin]
-struct ThreePositionSwitchPlugin {
-    // Datarefs
-    battery_on_dr: Option<DataRefInt>,
-    alternator_on_dr: Option<DataRefIntArray>,
-    switch_position_dr: Option<DataRefInt>,
-
-    // Commands and handlers
-    switch_up_cmd: Option<Command>,
-    switch_down_cmd: Option<Command>,
-
-    switch_up_cmd_handler: Option<CommandHandler>,
-    switch_down_cmd_handler: Option<CommandHandler>,
-
-    // Flight Loop
-    flight_loop: Option<FlightLoop>,
-}
-
-impl ThreePositionSwitchPlugin {
-    pub fn new() -> Self {
-        Self {
-            // Datarefs
-            battery_on_dr: None,
-            alternator_on_dr: None,
-            switch_position_dr: None,
-
-            // Commands and handlers
-            switch_up_cmd: None,
-            switch_down_cmd: None,
-            switch_up_cmd_handler: None,
-            switch_down_cmd_handler: None,
-
-            // Flight Loop
-            flight_loop: None,
-        }
-    }
-
-    /// Switch up command handler.
-    ///
-    /// This moves the switch up one position, unless it's already in the top position.
-    fn switch_up_command_handler(&mut self, phase: CommandPhase) -> CommandHandlerResult {
-        
-        // A good practice, dependng on what you are simulating, is to only handle commands on the "End" phase. 
-        // This way, if a command is held down, you only get one response when the command starts, and one 
-        // response when the command ends, rather than multiple responses as the command is held down.
-        if phase == CommandPhase::End {
-            // get the value for our custom switch position dataref. If it's unavailable, log a message and return.
-            let Some(switch_position_dr) = &self.switch_position_dr else {
-                log_msg("three_position_switch: switch up command handler: switch position dataref unavailable\n".to_string());
-                return CommandHandlerResult::Continue;
-            };
-            let current_position = switch_position_dr.get();
-
-            // Adjust the switch position up or log a message if we are already in the top position. 
-            if current_position < 2 {
-                let new_position = current_position + 1;
-
-                // update the dataref value
-                let _ = switch_position_dr.set(new_position);
-                log_to(LogDestination::Both, format!("three_position_switch: switch moved up to position {new_position}\n"));
-            } else {
-                log_to(LogDestination::Both, "three_position_switch: switch is already in top position; cannot move up\n".to_string());
+    /// Runs for our own command, in each phase of a press.
+    fn on_count(&mut self, phase: CommandPhase) -> CommandHandlerResult {
+        match phase {
+            CommandPhase::Begin => {
+                self.presses = self.presses.saturating_add(1);
+                self.continue_calls = 0;
+            }
+            CommandPhase::Continue => {
+                self.continue_calls = self.continue_calls.saturating_add(1);
+            }
+            CommandPhase::End => {
+                log!(
+                    "commands: press {} released after {} Continue calls\n",
+                    self.presses,
+                    self.continue_calls
+                );
             }
         }
-
+        // Nobody else handles our command, so there's nothing to stop.
         CommandHandlerResult::Continue
     }
 
-    /// Switch down command handler.
-    ///
-    /// This moves the switch down one position, unless it's already in the bottom position.
-    fn switch_down_command_handler(&mut self, phase: CommandPhase) -> CommandHandlerResult {
-        if phase == CommandPhase::End {
-            // If the dataref is Some(...), get the dataref handle. If the dataref is None, log a message and return.
-            let Some(switch_position_dr) = &self.switch_position_dr else {
-                log_msg("three_position_switch: switch down command handler: switch position dataref unavailable\n".to_string());
-                return CommandHandlerResult::Continue;
-            };
-
-            // get the switch position value
-            let current_position = switch_position_dr.get();
-            if current_position > 0 {
-                let new_position = current_position - 1;
-
-                // update the dataref value
-                let _ = switch_position_dr.set(new_position);
-                log_to(LogDestination::Both, format!("three_position_switch: switch moved down to position {new_position}\n"));
-            } else {
-                log_to(LogDestination::Both, "three_position_switch: switch is already in bottom position; cannot move down\n".to_string());
-            }
+    /// Runs before X-Plane handles its pause command.
+    fn on_pause(&mut self, phase: CommandPhase) -> CommandHandlerResult {
+        if phase == CommandPhase::Begin {
+            self.pauses = self.pauses.saturating_add(1);
+            log!("commands: pause command used ({} so far)\n", self.pauses);
         }
-
+        // Let X-Plane pause as usual. `Consume` would stop it.
         CommandHandlerResult::Continue
     }
-
-    /// Flight loop callback.
-     fn flight_loop_handler(&mut self, _sec_last_call: f32, _sec_last_fl: f32, _counter: i32) -> f32 {
-         // Get the current value of our custom switch position dataref. If it's unavailable, 
-         // log a message and return.
-         let switch_pos_val = match &self.switch_position_dr {
-             Some(dr) => dr.get(),
-             None => {
-                 log_msg("three_position_switch: flight loop handler: switch position dataref unavailable\n".to_string());
-                 return 1.0; // try again in 1 second
-            }
-        };
-            
-        // Depending on the switch position, set the battery and alternator datarefs accordingly.
-        if switch_pos_val == 0 {
-            log_to!(LogDestination::Both, "three_position_switch: switch in OFF position\n");
-            // Off position: battery and alternator off
-            if let Some(battery_on_dr) = &self.battery_on_dr {
-                let _ = battery_on_dr.set(0);
-            }
-
-            // Here, we are setting the first element (position 0) of an integer array dataref.
-            if let Some(alternator_on_dr) = &self.alternator_on_dr {
-                let _ = alternator_on_dr.set(&[0], 0);
-            }
-        } else if switch_pos_val == 1 {
-            log_to!(LogDestination::Both, "three_position_switch: switch in BATTERY position\n");
-            // Battery position: battery on, alternator off
-            if let Some(battery_on_dr) = &self.battery_on_dr {
-                let _ = battery_on_dr.set(1);
-            }
-            if let Some(alternator_on_dr) = &self.alternator_on_dr {
-                let _ = alternator_on_dr.set(&[0], 0);
-            }
-        } else if switch_pos_val == 2 {
-            log_to!(LogDestination::Both, "three_position_switch: switch in BOTH position\n");
-            // Both position: battery and alternator on
-            if let Some(battery_on_dr) = &self.battery_on_dr {
-                let _ = battery_on_dr.set(1);
-            }
-            if let Some(alternator_on_dr) = &self.alternator_on_dr {
-                let _ = alternator_on_dr.set(&[1], 0);
-            }
-        } else {
-            log_to(LogDestination::Both, format!("three_position_switch: flight loop handler: invalid switch position value {switch_pos_val}\n"));
-        }
-            
-        -1.0 // schedule next frame
-     }
 }
 
-impl Plugin for ThreePositionSwitchPlugin {
+impl Plugin for CommandsPlugin {
     fn plugin_start(&mut self) {
-        // Find the battery and alternator datarefs from X-Plane.
-        self.battery_on_dr = match DataRefInt::find("sim/cockpit/electrical/battery_on") {
-            Ok(dr) => Some(dr),
-            Err(err) => {
-                log_to(LogDestination::Both, format!("three_position_switch: failed to find battery dataref: {err}\n"));
-                None
+        // Create our command. The description is shown in X-Plane's keyboard and joystick settings.
+        match Command::create(COUNT_COMMAND, "Count presses (book example)") {
+            Ok(command) => {
+                self.count_handler =
+                    Some(command.register_plugin_handler::<Self>(true, Self::on_count));
             }
-        };
-
-        // Note: there is not dataref for alternators. X-Plane uses the same dataref 
-        // for both generators and alternators
-        self.alternator_on_dr = match DataRefIntArray::find("sim/cockpit/electrical/generator_on") {
-            Ok(dr) => Some(dr),
-            Err(err) => {
-                log_to(LogDestination::Both, format!("three_position_switch: failed to find alternator dataref: {err}\n"));
-                None
-            }
-        };
-
-        // Create our custom dataref to track the switch position.
-        self.switch_position_dr = match DataRefInt::create(
-            "example_plugin/switches/master_switch_position",
-            0,
-        ) {
-            Ok(dr) => Some(dr),
-            Err(err) => {
-                log_to(LogDestination::Both, format!("three_position_switch: failed to create switch position dataref: {err}\n"));
-                None
-            }
-        };
-
-        // Create commands and handlers for moving the switch up and down.
-        self.switch_down_cmd = match Command::create(
-            "example_plugin/switches/master_switch_down",
-            "Move master switch down",
-        ) {
-            Ok(cmd) => Some(cmd),
-            Err(err) => {
-                log_to(LogDestination::Both, format!("three_position_switch: failed to create switch down command: {err}\n"));
-                None
-            }
-        };
-        // register handler
-        if let Some(switch_down_cmd) = &self.switch_down_cmd {
-            self.switch_down_cmd_handler = Some(switch_down_cmd.register_plugin_handler(
-                true,
-                Self::switch_down_command_handler,
-                plugin_state,
-            ));
+            Err(err) => log!("commands: couldn't create {COUNT_COMMAND}: {err}\n"),
         }
 
-        // Create a new commsnd
-        self.switch_up_cmd = match Command::create(
-            "example_plugin/switches/master_switch_up",
-            "Move master switch up",
-        ) {
-            Ok(cmd) => Some(cmd),
-            Err(err) => {
-                log_to(LogDestination::Both, format!("three_position_switch: failed to create switch up command: {err}\n"));
-                None
+        // Find X-Plane's pause command, and handle it before X-Plane does.
+        match Command::find(PAUSE_COMMAND) {
+            Ok(command) => {
+                self.pause_handler =
+                    Some(command.register_plugin_handler::<Self>(true, Self::on_pause));
             }
-        };
-        // register handler
-        if let Some(switch_up_cmd) = &self.switch_up_cmd {
-            self.switch_up_cmd_handler = Some(switch_up_cmd.register_plugin_handler(
-                true,
-                Self::switch_up_command_handler,
-                plugin_state,
-            ));
+            Err(err) => log!("commands: couldn't find {PAUSE_COMMAND}: {err}\n"),
         }
-
-        // Create a flight loop that has access to the plugin state.
-        let flight_loop_callback = FlightLoop::create_plugin_fn(
-            FlightLoopPhase::AfterFlightModel,
-            Self::flight_loop_handler,
-            plugin_state,
-        )
-        .expect("Failed to create 5-second flight loop");
-
-        // schedule the first call to happen in 5 seconds.
-        flight_loop_callback.schedule_every_frame();
-
-        // Store the flight loop handle in the plugin's state
-        self.flight_loop = Some(flight_loop_callback);
-
-
     }
 
     fn plugin_stop(&mut self) {
-        self.flight_loop = None;
-        self.switch_up_cmd_handler = None;
-        self.switch_down_cmd_handler = None;
-        self.switch_up_cmd = None;
-        self.switch_down_cmd = None;
-        self.switch_position_dr = None;
-        self.battery_on_dr = None;
-        self.alternator_on_dr = None;
+        self.count_handler = None;
+        self.pause_handler = None;
     }
 
     fn plugin_enable(&mut self) {}
-
     fn plugin_disable(&mut self) {}
-
-    fn plugin_receive_message(&mut self, msg: xplm_oxide::PluginMessage) {
-        log_to(LogDestination::Both, format!("three_position_switch: received message:\n{:?}\n", msg));
-    }
+    fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
 }
-
-x_plugin_start!(
-    ThreePositionSwitchPlugin::new(),
-    "Three Position Switch Example",
-    "com.innermarker.xplm-oxide.three_position_switch_example",
-    "An example plugin that demonstrates a three position switch using datarefs, commands, and a flight loop."
-);
 ```
+
+To try it, assign `example/commands/count` to a key in X-Plane's keyboard settings: search for `example/commands`, and you'll see the description, "Count presses (book example)". Press the key, and `Log.txt` gets a line like `commands: press 1 released after 12 Continue calls`. Pause and unpause the simulator, and it logs `commands: pause command used (1 so far)`.
+
+## Creating a command
+
+```rust,ignore
+match Command::create(COUNT_COMMAND, "Count presses (book example)") {
+    // ...
+}
+```
+
+`Command::create` takes the command's name and a description. X-Plane shows the description wherever the user can assign commands, such as the keyboard and joystick settings. It returns a `Result`, and fails with a `CommandCreateError` if a string contains a NUL byte, or if X-Plane refuses.
+
+**The name:** as with datarefs, start it with something that's yours, never `sim/`.
+
+**If the command already exists**, `create` returns it rather than failing. So two plugins that create the same command share it.
+
+**A command isn't owned by the plugin that created it.** It stays after the plugin is unloaded, because other plugins may be using it. What a plugin owns is its *handlers*.
+
+Once it exists, the user can assign it to a key or a joystick button, an aircraft's cockpit can run it when a switch is clicked, and other plugins can find it and run it.
+
+## Finding a command
+
+```rust,ignore
+match Command::find(PAUSE_COMMAND) {
+    // ...
+}
+```
+
+`Command::find` looks a command up by name. It fails with `CommandFindError::NotFound` if no command has that name. As with datarefs, X-Plane's commands always exist when `plugin_start` runs, but another plugin's might not exist yet. Find those in `plugin_enable`, or the first time you need them.
+
+A `Command` is only a reference to the command. Dropping it changes nothing in X-Plane, and you can `clone` it.
+
+## Handling a command
+
+```rust,ignore
+self.count_handler = Some(command.register_plugin_handler::<Self>(true, Self::on_count));
+```
+
+A **handler** is a callback that X-Plane runs when the command runs: once for each phase. `register_plugin_handler` takes two arguments:
+
+1. **`before_xplane`:** `true` to run before X-Plane's own handling of the command, `false` to run after it. It matters for X-Plane's commands, and for commands other plugins also handle.
+2. **The handler:** here, a method of the plugin struct.
+
+It returns a `CommandHandler`. **Keep it:** the handler stays registered for as long as the `CommandHandler` exists, and dropping it unregisters the handler. So it's a field of the plugin struct, like the flight loop.
+
+The handler gets the phase, and returns a `CommandHandlerResult`:
+
+- **`CommandHandlerResult::Continue`:** let the command go on to the other handlers and X-Plane. Return this unless you mean to stop it.
+- **`CommandHandlerResult::Consume`:** stop it here. A handler registered *before* X-Plane that returns `Consume` stops X-Plane from doing what the command normally does. That's how a plugin replaces one of X-Plane's commands with its own behaviour.
+
+**Which phase to act on.** For a switch or a toggle, act once per press: on `Begin` (as soon as it's pressed) or on `End` (when it's released), but not both. If you act on `Continue`, holding the key down acts again and again. `ex5_three_position_switch` acts on `End`. For something that should last as long as the key is held, like a brake, start it on `Begin` and stop it on `End`.
+
+There are three ways to register a handler, like the three ways to create a flight loop:
+
+| Method | The handler is | Use it when |
+| --- | --- | --- |
+| `register_handler(before_xplane, closure)` | A closure, `FnMut(CommandPhase) -> CommandHandlerResult`. | The handler keeps its own state, apart from the plugin struct. |
+| `register_handler_fn(before_xplane, function)` | A plain function, `fn(CommandPhase) -> CommandHandlerResult`. | The handler needs no state. `ex4_commands` uses this. |
+| `register_plugin_handler::<T>(before_xplane, method)` | A method of the plugin struct, `fn(&mut T, CommandPhase) -> CommandHandlerResult`. | The handler uses the plugin struct's fields. |
+
+A panic in a handler is caught and logged, and the command is passed on, as if the handler returned `Continue`.
+
+## Running a command
+
+A plugin runs a command the same way a key does:
+
+```rust,ignore
+if let Ok(command) = Command::find("sim/flight_controls/landing_gear_toggle") {
+    command.once();
+}
+```
+
+`once` runs a quick press: `Begin`, then `End`, straight away. To hold a command down, call `begin`, and later `end`:
+
+```rust,ignore
+// When the brakes should go on:
+if let Some(brakes) = &self.brakes {
+    brakes.begin();
+}
+// ...and later, when they should come off:
+if let Some(brakes) = &self.brakes {
+    brakes.end();
+}
+```
+
+**Every `begin` needs an `end`**, or X-Plane treats the command as still held down. And don't call `end` on a command your plugin didn't `begin`.
+
+Running a command is synchronous: every handler for it, in every plugin, runs before `once`, `begin` or `end` returns.
+
+## When your own handler doesn't run
+
+There's one case to know about. Say your plugin handles `example/commands/count` with `register_plugin_handler`, and your flight loop (made with `create_plugin_fn`) runs that same command with `once()`:
+
+1. X-Plane calls the flight loop. `create_plugin_fn` gives it the plugin struct as `&mut self`.
+2. The flight loop calls `once()`. X-Plane runs the command's handlers straight away, before `once()` returns.
+3. Your handler needs the plugin struct too. But the flight loop still has it, and Rust can't hand out two `&mut` to the same struct. So `with_state` gives the handler `StateError::Busy` (see [How the callback reaches the plugin struct](./3_Flight_Loops.md#how-the-callback-reaches-the-plugin-struct)).
+4. `register_plugin_handler` logs that, and passes the command on **without running your handler**.
+
+The same happens with any callback that has the plugin struct, such as a menu handler, or another command handler. Ways around it:
+
+- **Don't run your own command to do your own work.** Call the method that does the work directly. Run the command only for *other* plugins' and X-Plane's commands.
+- **Use a handler that doesn't need the plugin struct**, `register_handler` or `register_handler_fn`.
+
+## Stopping
+
+```rust,ignore
+fn plugin_stop(&mut self) {
+    self.count_handler = None;
+    self.pause_handler = None;
+}
+```
+
+Dropping the `CommandHandler`s unregisters the handlers. The command itself stays, as above, but nothing in this plugin handles it any more.
