@@ -104,7 +104,7 @@ X-Plane calls plugins only on its main thread, one call at a time. Every [entry 
 
 - **Fields don't have to be `Send` or `Sync`.** Keep [handles](./Glossary.md#handle) such as `FlightLoop`, `Window` or `Menu` in fields as they are. There's no `Arc` or `Mutex` to add.
 - **The plugin struct can't be reached from other threads.** A thread you start yourself gets `StateError::NotLoaded` from `with_state`.
-- **Call the SDK only from the main thread.** The SDK's functions aren't thread-safe. See [Doing slow work on another thread](#doing-slow-work-on-another-thread).
+- **Call the SDK only from the main thread.** The SDK's functions aren't thread-safe. See [Background Threads](./24_Background_Threads.md).
 
 ## Reaching the plugin struct
 
@@ -186,33 +186,4 @@ Catching the panic keeps X-Plane running, but the plugin may be left half-done. 
 
 ## Doing slow work on another thread
 
-Everything a plugin does on the main thread holds up X-Plane's frame. For slow work, such as reading a big file or a network request, start your own thread with `std::thread::spawn`. But that thread can't use the SDK, and can't reach the plugin struct.
-
-So send the result back to the main thread, and pick it up there, e.g. with a channel and a flight loop:
-
-```rust,ignore
-let (sender, receiver) = mpsc::channel();
-// The thread does slow work without the SDK, then sends the result back.
-let _worker = std::thread::spawn(move || {
-    let report = String::from("finished");
-    if sender.send(report).is_err() {
-        // The plugin stopped and dropped the receiver: nobody wants the result now.
-    }
-});
-self.results = Some(receiver);
-```
-
-```rust,ignore
-// A flight loop on the main thread picks the result up.
-fn check_results(&mut self, _: f32, _: f32, _: i32) -> f32 {
-    if let Some(results) = &self.results
-        && let Ok(report) = results.try_recv()
-    {
-        log!("state: the worker says {report}\n");
-        return 0.0;
-    }
-    1.0
-}
-```
-
-`try_recv` doesn't wait, so the flight loop never holds up the frame.
+Everything a plugin does on the main thread holds up X-Plane's frame, and only the main thread may call the SDK. For slow work, such as reading a big file, start a thread of your own, and send its result back to the main thread. [Background Threads](./24_Background_Threads.md) walks through how, step by step.

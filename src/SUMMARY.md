@@ -16,6 +16,10 @@
 - [Windows](./9_Windows.md)
 - [Dear ImGui](./10_Dear_ImGui.md)
 
+# Additional Topics
+
+- [Background Threads](./24_Background_Threads.md)
+
 ---
 
 [Glossary](./Glossary.md)

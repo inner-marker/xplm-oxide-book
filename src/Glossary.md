@@ -36,6 +36,10 @@ A [callback](#callback) that X-Plane runs during its frame, on a schedule you ch
 
 X-Plane's physics: the part of each frame that works out how the aircraft moves. A flight loop runs either just before it or just after it (its *phase*).
 
+### Frame
+
+One picture of X-Plane's display. X-Plane draws many frames a second (about 17 ms each at 60 frames a second) and runs plugins' callbacks during each one, so a slow callback holds up the frame. See [Background Threads](./24_Background_Threads.md#why-a-thread).
+
 ### Hot key
 
 A key combination that runs a plugin's [closure](#closure) whatever window has the keyboard, such as Shift+F8. Plugin hot keys don't appear in X-Plane's keyboard settings. See [Windows](./9_Windows.md#hot-keys).
@@ -108,6 +112,10 @@ A plugin's unique ID, such as `com.example.barebones`. Other plugins find yours 
 
 These are standard Rust. The [Rust Book](https://doc.rust-lang.org/book/) explains each one at length.
 
+### Arc and atomics
+
+Ways to share a value between [threads](#thread). `Arc` ("atomically reference-counted") gives several threads a handle to the same value; `Arc::clone` makes another handle, not a copy. Atomic types such as `AtomicBool` can be read and changed by several threads at once, safely. See [Background Threads](./24_Background_Threads.md#step-3-make-a-stop-flag).
+
 ### Attribute
 
 The `#[...]` written above an item, such as `#[derive(Default)]`. `#[xplm_plugin(...)]` is an attribute macro: it reads the struct below it and writes more code, here the plugin's [entry points](#entry-point).
@@ -119,6 +127,10 @@ An optional part of a crate, turned on in `Cargo.toml`. xplm-oxide uses features
 ### cdylib
 
 A Cargo crate type: a dynamic library with C-style functions, which programs written in other languages (such as X-Plane) can load. Every plugin crate has `crate-type = ["cdylib"]`.
+
+### Channel
+
+A one-way pipe between [threads](#thread), from `std::sync::mpsc`: one end sends values, the other receives them. A plugin's worker thread sends its results down a channel to the main thread. See [Background Threads](./24_Background_Threads.md#step-2-make-a-channel).
 
 ### Closure
 
@@ -135,6 +147,10 @@ Rust's way of stopping when something goes wrong that the code didn't handle, e.
 ### Prelude
 
 A module that re-exports what you usually need, so one `use` brings it all in. Every sample in this book starts with `use xplm_oxide::prelude::*;`.
+
+### Thread
+
+A line of code running alongside others. X-Plane calls plugins on its [main thread](#main-thread); a plugin can start threads of its own for slow work, but only the main thread may call the SDK. See [Background Threads](./24_Background_Threads.md).
 
 ### Trait
 

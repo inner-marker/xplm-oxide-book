@@ -114,3 +114,7 @@ required-features = ["imgui"]
 name = "ch10_fragments"
 crate-type = ["cdylib"]
 required-features = ["imgui"]
+
+[[example]]
+name = "ch24_background_threads"
+crate-type = ["cdylib"]

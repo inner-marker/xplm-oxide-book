@@ -95,6 +95,7 @@ Numbering continues from chapter 6 (chapters 7 to 23), in plan 01's group order.
 - [x] Decisions 1 to 4
 - [x] "Getting Started" part heading (2026-12-14)
 - [ ] Core ([plan 03](03-core.md)), with the appendix
-- [ ] Drawing and UI (plan 04)
-- [ ] Between plugins (plan 05)
-- [ ] The simulation (plan 06)
+- [ ] Drawing and UI (plan 05)
+- [ ] Between plugins (plan 06)
+- [ ] The simulation (plan 07)
+- [x] "Additional Topics" part: Background Threads ([plan 04](archive/04-background-threads.md), 2026-12-14)
