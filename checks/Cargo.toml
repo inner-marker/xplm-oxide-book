@@ -1,0 +1,44 @@
+# Compile checks for the book's code samples (plan 01, decision 4).
+#
+# Each whole-plugin sample in the book is an example target here, named after its chapter
+# (`ch2_barebones`, ...). The book's copy and this one must stay the same. Check them all with:
+#
+#     cargo clippy --examples
+#
+# xplm-oxide is a path dependency on the workspace next to this one. Cargo builds it into
+# `checks/target/`, never into `../xplm-oxide`.
+
+[workspace]
+
+[package]
+name = "xplm-oxide-book-checks"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+xplm-oxide = { path = "../../xplm-oxide" }
+
+# AGENTS.md's code sample rules, as lints: no panics, no `as`, SAFETY comments, no stdout.
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+as_conversions = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+string_slice = "deny"
+undocumented_unsafe_blocks = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+
+[lints.rust]
+unused_results = "deny"
+
+[[example]]
+name = "ch2_barebones"
+crate-type = ["cdylib"]

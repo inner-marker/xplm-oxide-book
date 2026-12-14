@@ -1,0 +1,4 @@
+# The same Rust as ../xplm-oxide, so the samples see the same Clippy lints the library's examples do.
+[toolchain]
+channel = "1.95.0"
+components = ["clippy"]
