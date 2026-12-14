@@ -40,6 +40,14 @@ Inside the running simulator. Something "checked in-sim" was tried in X-Plane it
 
 X-Plane's log file, in the `X-Plane 12` folder. X-Plane and every plugin write to it, so start each of your lines with your plugin's name. It's the first place to look when a plugin doesn't load or doesn't work.
 
+### Main thread
+
+The thread X-Plane runs plugins on. X-Plane calls every entry point and callback there, one at a time, and the SDK's functions may only be called from it. See [Plugin State and Messages](./7_Plugin_State_and_Messages.md#where-the-plugin-struct-lives).
+
+### Message
+
+A notice X-Plane or another plugin sends a plugin, such as "an aircraft was loaded". It arrives in `plugin_receive_message`. See [Plugin State and Messages](./7_Plugin_State_and_Messages.md#messages-from-x-plane).
+
 ### Native paths
 
 File paths in the operating system's own form, e.g. `/Users/pilot/X-Plane 12/` on macOS. Without them, X-Plane gives macOS plugins old-style `Macintosh HD:Users:pilot:X-Plane 12:` paths, which Rust's `std::fs` can't use. [`#[xplm_plugin]`](#attribute) turns native paths on.

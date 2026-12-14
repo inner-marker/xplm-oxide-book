@@ -9,6 +9,10 @@
 - [Commands](./5_Commands.md)
 - [Utilities](./6_Utilities.md)
 
+# Core
+
+- [Plugin State and Messages](./7_Plugin_State_and_Messages.md)
+
 ---
 
 [Glossary](./Glossary.md)

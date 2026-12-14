@@ -1,6 +1,6 @@
 # 03: Core chapters (7 to 10) and the shipping appendix
 
-**Status:** draft, waiting for approval.
+**Status:** approved 2026-12-14; in progress.
 
 The Core group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 7 to 10, and the appendix "Building, Installing and Shipping". Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Core" part heading to `SUMMARY.md`.
 
@@ -79,8 +79,8 @@ To list in the summary, for xplm-oxide:
 
 ## Progress
 
-- [ ] Plan approved
-- [ ] 7 Plugin State and Messages (adds the "Core" part heading)
+- [x] Plan approved (2026-12-14)
+- [x] 7 Plugin State and Messages (2026-12-14): `ch7_messages`, `ch7_fragments`; "Core" part heading; glossary: Main thread, Message
 - [ ] 8 Menus
 - [ ] 9 Windows
 - [ ] 10 Dear ImGui
