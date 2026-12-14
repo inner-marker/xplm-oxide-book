@@ -1,6 +1,6 @@
 # 01: Bring the book up to date with xplm-oxide
 
-**Status:** approved 2026-12-14; Phase A in progress.
+**Status:** approved 2026-12-14; Phase A done 2026-12-14; Phase B next.
 
 The library's TODO item "Update and extend the XPLM Oxide Book" (`../xplm-oxide/docs/TODO.md`) asks for this plan, written after a look at what the book already has.
 
@@ -50,10 +50,11 @@ The "Before saying a task is done" list in AGENTS.md.
 - [x] Decisions 1 to 6
 - [x] Glossary written; chapters 2 to 5 linked (2026-12-14)
 - [x] A: file names, appendices removed, `checks/` crate set up (2026-12-14). `checks/` lints AGENTS.md's sample rules (no panics, no `as`, SAFETY comments, no stdout); `cargo clippy --examples -- -D warnings` there checks every sample.
-- [ ] A: chapters 1 to 6, one chunk each
+- [x] A: chapters 1 to 6, one chunk each
   - [x] 2 Barebones (2026-12-14): sample is `checks/examples/ch2_barebones.rs`; install by hand and with `cargo xplm-install`
   - [x] 3 Flight Loops (2026-12-14): sample is `checks/examples/ch3_flight_loop.rs`; the `ignore` fragments not in it are checked in `ch3_fragments.rs`
   - [x] 4 Datarefs (2026-12-14): sample is `checks/examples/ch4_datarefs.rs`, fragments in `ch4_fragments.rs`; `PublishedDataRef` only pointed to (its own chapter in Phase B)
   - [x] 5 Commands (2026-12-14): sample is `checks/examples/ch5_commands.rs`, fragments in `ch5_fragments.rs`; covers the re-entrant `Busy` case
   - [x] 6 Utilities (2026-12-14): sample is `checks/examples/ch6_utilities.rs`, fragments in `ch6_fragments.rs`; adds `plugin_folder`, `xplane_relative_path`, `require_sdk_version`
+  - [x] 1 Introduction (2026-12-14): who it's for, what xplm-oxide covers and leaves out, requirements, the chapters, the glossary, how samples are checked
 - [ ] B: per decision 2
