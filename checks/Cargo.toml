@@ -3,7 +3,7 @@
 # Each whole-plugin sample in the book is an example target here, named after its chapter
 # (`ch2_barebones`, ...). The book's copy and this one must stay the same. Check them all with:
 #
-#     cargo clippy --examples
+#     cargo clippy --examples -- -D warnings
 #
 # xplm-oxide is a path dependency on the workspace next to this one. Cargo builds it into
 # `checks/target/`, never into `../xplm-oxide`.
@@ -49,4 +49,12 @@ crate-type = ["cdylib"]
 
 [[example]]
 name = "ch3_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch4_datarefs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch4_fragments"
 crate-type = ["cdylib"]

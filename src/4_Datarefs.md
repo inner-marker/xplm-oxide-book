@@ -1,298 +1,243 @@
 # Datarefs
 
-Datarefs are the way that plugin authors read and write the data values to X-Plane.
+Datarefs are how a plugin reads and changes what's going on in the simulator: the aircraft's position, a radio frequency, a switch in the cockpit. A plugin can also create datarefs of its own, for other plugins, or for an aircraft's cockpit, to read.
 
-FOr instance, a plugin developer writing a plugin simulating an altimeter might want to know the elevation of the aircraft. The elevation value is available from the simulator.
+This chapter reads one of X-Plane's datarefs, and creates one of its own. It builds on the [flight loop](./3_Flight_Loops.md) from the last chapter. The library's matching example is [`ex3_flight_loop_with_datarefs`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex3_flight_loop_with_datarefs.rs).
 
-X-Plane names datarefs in a way resembling a file path. The elevation dataref is names `sim/flightmodel/position/elevation`. This dataref represents a double-precision floating point number which in Rust is an f64.
+## What a dataref is
 
-As authors, we only use the path intially to get a _handle_ to the dataref. The _handle_ is a non-human readable (gibberish) value that out plugin and X-Plane understand that we use to read and write values. We will never need to know the _handles_ exact value; we use struct fields with human-readable names to store the _handle_, and functions to interact with the dataref.
+Each dataref has a name that looks like a file path, e.g. `sim/flightmodel/position/elevation`. Names are permanent: the same name means the same value in every X-Plane run. X-Plane's own datarefs start with `sim/`.
 
-## General Functions
+Each dataref also has a **type**: an `int`, a `float`, a `double`, an array of `int`s or `float`s, or an array of bytes (often a string). A dataref can have more than one type. Many are both `float` and `double`, and then you can read either.
 
-The XPLM API provides a few general functions that do not go directly towards finding, creating, reading, and writing datarefs.
+To find a dataref's type, units and whether you can write it, look it up in X-Plane's list. It's in `X-Plane 12/Resources/plugins/DataRefs.txt`, one dataref per line:
 
-### count_datarefs()
-
-Returns the total number of datarefs that have been registered in X-Plane.
-
-```rust
-let num_datarefs: u32 = count_datarefs();
+```text
+sim/flightmodel/position/elevation	double	n	meters	The elevation above MSL of the aircraft
 ```
 
+The columns are the name, the type, whether it's writable (`y` or `n`), the units, and a description. So `elevation` is a read-only `double`, in meters. The same list is on [X-Plane's developer site](https://developer.x-plane.com/datarefs/), but the file is the one that matches your X-Plane.
 
+**Using a dataref takes two steps.** First you *find* it by name, once, which gives you a handle. Then you read or write the value through the handle, as often as you like. The SDK calls finding "relatively expensive", and reading through a handle cheap (about two function calls). So find each dataref once and keep the handle, as you did with the flight loop.
 
-## Steps to Use a Dataref
+## The code
 
-1. Declare a struct field as `Option<Dataref[type]>`
-2. Initialize the struct field as `None` in the `new()` function
-3. In `plugin_start()`, call `find()` or `create()` to get a _handle_ to the dataref and store it in the struct field.
-4. When the value is needed in a flight loop callback, call `get()`
+This plugin finds X-Plane's elevation dataref, and creates one of its own, `example/datarefs/elevation_feet`. Every five seconds, it reads the elevation in meters, converts it to feet, writes it to its own dataref, and logs it.
 
-## Example
+```rust,no_run
+use xplm_oxide::prelude::*;
 
-In this example, we will read the elevation dataref each frame, convert it to feet, then provide another dataref with the value in feet.
+/// X-Plane's dataref for the aircraft's elevation above sea level, in meters (a double).
+const ELEVATION_DATAREF: &str = "sim/flightmodel/position/elevation";
 
-### Declare a Struct Field
+/// The dataref this plugin creates, with the same elevation in feet.
+const ELEVATION_FEET_DATAREF: &str = "example/datarefs/elevation_feet";
 
-This step looks very similar to the flight loop example. We declare a struct field to hold the dataref _handle_.
+/// One foot is exactly 0.3048 meters.
+const METERS_PER_FOOT: f64 = 0.3048;
 
-One additional step here is that we need to specify the data type. Look at [this page](https://developer.x-plane.com/datarefs/) on the X-Plane Developer website to see the data type (and other details) for all X-Plane-provided datarefs.
+/// How often the flight loop runs, in seconds.
+const INTERVAL_SECONDS: f32 = 5.0;
 
-On the site, we see that `sim/flightmodel/position/elevation` is a `double` (`f64` in Rust). We also see that it is read-only.
-
-Let's declare the field for our dataref.
-
-```rust
-#[xplm_plugin]
-pub struct FlightLoopWithDatarefsExample {
-    // We will need a flight loop
+#[xplm_plugin(
+    name = "Datarefs Plugin in Rust",
+    signature = "com.example.datarefs",
+    description = "Reads the aircraft's elevation and publishes it in feet.",
+    new = DatarefsPlugin::new,
+)]
+pub struct DatarefsPlugin {
     flight_loop: Option<FlightLoop>,
-
-    // Datarefs are declared as fields of our plugin struct.
-    elevation_meters_dr: Option<DataRefDouble>,
-
-    // Here is a dataref that we will create/register outselves
-    // I am using th style `_dr` suffix to indicate that this field is a dataref handle,
-    // but this is just a convention and not required by xplm-oxide.
-    elevation_feet_dr: Option<DataRefDouble>,
+    /// X-Plane's elevation dataref, which we read.
+    elevation_meters: Option<DataRefDouble>,
+    /// Our own dataref, which we create and write.
+    elevation_feet: Option<DataRefDouble>,
 }
-```
 
-### Initialize the Struct Field
-
-We will initialise all of the struct fields (flight loop and datarefs) to `None` in the `new()` function. We will set them up later in the `plugin_start()` function.
-
-```rust
-impl FlightLoopWithDatarefsExample {
+impl DatarefsPlugin {
     fn new() -> Self {
         Self {
-
-            // In `new()`, we initialize our flight loop fields to `None`. We 
-            // will populate them in `plugin_start()`.
             flight_loop: None,
-
-            // In `new()`, we initialize our dataref fields to `None`. We 
-            // will populate them in `plugin_start()`.
-            elevation_meters_dr: None,
-            elevation_feet_dr: None,
+            elevation_meters: None,
+            elevation_feet: None,
         }
     }
-}
-```
 
-### Find or Create the Datarefs
-
-When we `find()` a dataref, we are asking X-Plane to give us a _handle_ to the dataref. We will use the _handle_ to read the value of the dataref in our flight loop callback. The `find()` function returns a `Result` type, so we will use a `match` statement to handle the `Ok` and `Err` cases.
-
-```rust
-fn plugin_start(&mut self) {
-  // ... other code here
-
-  // Find the dataref and store the handle in the plugin's state.
-  self.elevation_meters_dr = match DataRefDouble::find("sim/flightmodel/position/elevation") {
-      Ok(dr) => Some(dr),
-      Err(err) => {
-          log_msg(format!("flight_loop_with_datarefs: failed to bind sim elevation dataref: {err}\n"));
-          None
-      }
-  };
-
-  // ... other code here
-}
-```
-
-When we `create()` a dataref, we need to specify a few more details.
-
-The `create()` function takes the following arguements:
-
-- `name: &str` - The name of the dataref. This is the name that other plugins will use to find our dataref.
-- `initial_value: f64` - The initial value of the dataref.
-
-As with `find()`, the `create()` function returns a `Result` type, so we will use a `match` statement to handle the `Ok` and `Err` cases.
-
-In this example, if there is an error, we set the dataref value to `None` and log a message to the X-Plane log file. We will not be able to use the dataref in our flight loop callback if it is `None`.
-
-```rust
-fn plugin_start(&mut self) {
-  // ... other code here
-
-  // register a new dataref for elevation in feet, and set it to the current elevation in feet.
-  self.elevation_feet_dr = match DataRefDouble::create( "innermarker/flight_loop_example/elevation_feet", 0.0) {
-    Ok(dr) => Some(dr),
-    Err(err) => {
-      log_msg(format!("flight_loop_with_datarefs: failed to create elevation_feet dataref: {err}\n"));
-      None
-    }
-  };
-  // ... other code here
-}
-```
-
-### Read the Dataref Value in the Flight Loop Callback
-
-We will read and write values to our two datarefs in the flight loop callback, a method in the plugin struct.
-
-First, it is a good idea to check to see whether the datarefs are `Some` before attempting to read or write their values. Also, the struct field is currently an `Option<DataRefDouble>`, so we need to use pattern matching to get the inner dataref handle, a `DataRefDouble`.
-
-In this snipped, elevation_meters_dr is an `Option<DataRefDouble>`. `elevation_meters_dr_h` is a `&DataRefDouble`. We will use `elevation_meters_dr_h` to read the value of the dataref.
-
-```rust
-let Some(elevation_meters_dr_h) = &self.elevation_meters_dr else {
-  log_msg("flight_loop_with_datarefs: elevation dataref unavailable; skipping callback\n".to_string());
-  return -1.0;
-};
-```
-
-Next, we get the value of the dataref.
-
-```rust
-let elevation_meters_val: f64 = elevation_meters_dr_h.get();
-```
-
-For this example, lets convert meters to feet.
-
-```rust
-let elev_ft_val: f64 = elevation_meters_val * 3.28084;
-```
-
-Finally, lets set the value of the elevation_feet dataref to the converted value. Again, elev_feet_dr is an `Option<DataRefDouble>`, so we need to use pattern matching to get the inner dataref handle, a `&DataRefDouble`. Also, the `set()` function returns a `Result<(), DataRefWriteError>`. We could handle the `Err` case, but for this example, we will just ignore it by using `_`.
-
-```rust
-if let Some(elev_feet_dr) = &self.elevation_feet_dr {
-  let _ = elev_feet_dr.set(elev_ft_val);
-}
-```
-
-## Full Example
-
-Now, here is the full example. This is the code for an example in the xplm-oxide crate, located in `xplm-oxide/examples/ex3_flight_loop_with_datarefs.rs`.
-
-```rust
-//! Example plugin that demonstrates flight loops plus dataref creation,
-//! lookup, read, and write operations.
-//! 
-//! This plugin finds X-Planes dataref for elevation in meters. Also, it 
-//! creates a new dataref for elevation in feet. Every five seconds, the 
-//! plugin reads the elevation in meters, converts it to feet, writes the
-//! converted value to the new dataref, and logs (to Log.txt) the elevation in feet.
-
-use xplm_oxide::*;
-
-#[xplm_plugin]
-pub struct FlightLoopWithDatarefsExample {
-    // We want a flight loop. This will let us do some processing every so often
-    // durring X-Plane's run. We can have the flight loop run every so many frames, 
-    // every so many seconds, or not at all.
-    flight_loop: Option<FlightLoop>,
-
-    // Datarefs are declared as fields of our plugin struct.
-    elevation_meters_dr: Option<DataRefDouble>,
-
-    // Here is a dataref that we will create/register outselves
-    // I am using th style `_dr` suffix to indicate that this field is a dataref handle,
-    // but this is just a convention and not required by xplm-oxide.
-    elevation_feet_dr: Option<DataRefDouble>,
-
-
-}
-
-impl FlightLoopWithDatarefsExample {
-    /// Called every 5 seconds by X-Plane.
-    /// 
-    /// This callback has direct access to &mut self, allowing it to use cached
-    /// dataref handles stored in plugin state without incurring the overhead of
-    /// calling DataRef::find() on each invocation.
-    fn flight_loop_callback_handler(&mut self, _elapsed_since_last_call: f32, _elapsed_since_any_loop: f32, _counter: i32) -> f32 {
-        let Some(elevation_meters_dr_h) = &self.elevation_meters_dr else {
-            log_msg("flight_loop_with_datarefs: elevation dataref unavailable; skipping callback\n".to_string());
-            return -1.0;
+    fn on_flight_loop(&mut self, _since_last_call: f32, _since_any_loop: f32, _counter: i32) -> f32 {
+        let Some(elevation_meters) = &self.elevation_meters else {
+            // Without X-Plane's dataref there's nothing to do: stop the flight loop.
+            return 0.0;
         };
+        let feet = elevation_meters.get() / METERS_PER_FOOT;
 
-        let elevation_meters_val: f64 = elevation_meters_dr_h.get();
-    
-        // The elevation dataref is in meters. Lets convert it to feet and log it.
-        let elev_ft_val: f64 = elevation_meters_val * 3.28084;
-    
-        // Write the elevation in feet to our custom dataref.
-        if let Some(elev_feet_dr) = &self.elevation_feet_dr {
-            let _ = elev_feet_dr.set(elev_ft_val);
+        if let Some(elevation_feet) = &self.elevation_feet
+            && let Err(err) = elevation_feet.set(feet)
+        {
+            log!("datarefs: couldn't write {ELEVATION_FEET_DATAREF}: {err}\n");
         }
-    
-        log_msg(format!("[5-second] callback called, elevation: {} ft\n",elev_ft_val));
-    
-        -1.0
-    }
+        log!("datarefs: elevation {feet:.0} ft\n");
 
-
-    fn new() -> Self {
-        Self {
-
-            // In `new()`, we initialize our flight loop fields to `None`. We 
-            // will populate them in `plugin_start()`.
-            flight_loop: None,
-
-            // In `new()`, we initialize our dataref fields to `None`. We 
-            // will populate them in `plugin_start()`.
-            elevation_meters_dr: None,
-            elevation_feet_dr: None,
-        }
+        INTERVAL_SECONDS
     }
 }
 
-impl Plugin for FlightLoopWithDatarefsExample {
-    
+impl Plugin for DatarefsPlugin {
     fn plugin_start(&mut self) {
-        // Find the dataref and store the handle in the plugin's state.
-        self.elevation_meters_dr = match DataRefDouble::find("sim/flightmodel/position/elevation") {
-            Ok(dr) => Some(dr),
+        // Find X-Plane's dataref once, here, and keep the handle.
+        self.elevation_meters = match DataRefDouble::find(ELEVATION_DATAREF) {
+            Ok(dataref) => Some(dataref),
             Err(err) => {
-                log_msg(format!("flight_loop_with_datarefs: failed to bind sim elevation dataref: {err}\n"));
-                None
-            }
-        };
-        
-        // register a new dataref for elevation in feet, and set it to the current 
-        // elevation in feet.
-        self.elevation_feet_dr = match DataRefDouble::create(
-            "innermarker/flight_loop_example/elevation_feet", // name
-            0.0 // initial value
-        ) {
-            Ok(dr) => Some(dr),
-            Err(err) => {
-                log_msg(format!("flight_loop_with_datarefs: failed to create elevation_feet dataref: {err}\n"));
+                log!("datarefs: couldn't find {ELEVATION_DATAREF}: {err}\n");
                 None
             }
         };
 
-        // Create a flight loop that has access to the plugin state.
-        let flight_loop_callback = FlightLoop::create_plugin_fn(
+        // Create our own dataref, starting at 0.
+        self.elevation_feet = match DataRefDouble::create(ELEVATION_FEET_DATAREF, 0.0) {
+            Ok(dataref) => Some(dataref),
+            Err(err) => {
+                log!("datarefs: couldn't create {ELEVATION_FEET_DATAREF}: {err}\n");
+                None
+            }
+        };
+
+        match FlightLoop::create_plugin_fn::<Self>(
             FlightLoopPhase::AfterFlightModel,
-            Self::flight_loop_callback_handler,
-            plugin_state,
-        )
-        .expect("Failed to create 5-second flight loop");
-
-        // schedule the first call to happen in 5 seconds.
-        flight_loop_callback.schedule_seconds(5.0, true);
-
-        // Store the flight loop handle in the plugin's state
-        self.flight_loop = Some(flight_loop_callback);
+            Self::on_flight_loop,
+        ) {
+            Ok(flight_loop) => {
+                flight_loop.schedule_seconds(INTERVAL_SECONDS, true);
+                self.flight_loop = Some(flight_loop);
+            }
+            Err(err) => log!("datarefs: couldn't create the flight loop: {err}\n"),
+        }
     }
 
     fn plugin_stop(&mut self) {
+        // Dropping our dataref's handle unregisters it.
         self.flight_loop = None;
+        self.elevation_feet = None;
+        self.elevation_meters = None;
     }
 
     fn plugin_enable(&mut self) {}
     fn plugin_disable(&mut self) {}
     fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
 }
-
-x_plugin_start!(
-    FlightLoopWithDatarefsExample::new(),
-    "Flight Loop with Datarefs Example in Rust",
-    "com.innermarker.xplm-oxide.flight_loop_with_datarefs_example",
-    "A flight loop example that demonstrates creating, finding, reading, and writing datarefs."
-);
 ```
+
+After five seconds in a flight, `Log.txt` has a line like `datarefs: elevation 1250 ft`. To watch the plugin's own dataref change, use a dataref browser plugin such as DataRefTool, and search for `example/datarefs`.
+
+## Typed handles
+
+```rust,ignore
+elevation_meters: Option<DataRefDouble>,
+```
+
+xplm-oxide has one handle type for each dataref type. The handle you pick must match a type the dataref has:
+
+| Dataref type in `DataRefs.txt` | Handle | `get` returns | `set` takes |
+| --- | --- | --- | --- |
+| `int` | `DataRefInt` | `i32` | `i32` |
+| `float` | `DataRefFloat` | `f32` | `f32` |
+| `double` | `DataRefDouble` | `f64` | `f64` |
+| `int[n]` | `DataRefIntArray` | `Vec<i32>` | `&[i32]`, plus where to start |
+| `float[n]` | `DataRefFloatArray` | `Vec<f32>` | `&[f32]`, plus where to start |
+| `byte[n]` | `DataRefByteArray` | `Vec<u8>` | `&[u8]`, plus where to start |
+
+The fields are `Option`s for the same reason as the flight loop: the handles are found in `plugin_start`, after the struct is built. If finding one fails, the field stays `None`, and the rest of the plugin can still work.
+
+## Finding a dataref
+
+```rust,ignore
+self.elevation_meters = match DataRefDouble::find(ELEVATION_DATAREF) {
+    Ok(dataref) => Some(dataref),
+    Err(err) => {
+        log!("datarefs: couldn't find {ELEVATION_DATAREF}: {err}\n");
+        None
+    }
+};
+```
+
+`find` returns a `Result`. It fails with a `DataRefFindError`:
+
+- **`NotFound`:** no dataref has that name. Check the spelling against `DataRefs.txt`. A dataref that another plugin creates may not exist yet (see below).
+- **`TypeMismatch`:** the dataref exists, but doesn't have the type you asked for, e.g. `DataRefInt::find` on a `float` dataref. The error gives the types it does have, as X-Plane's bit mask; `DataRefs.txt` is easier to read.
+- **`NameContainsNul`:** the name has a NUL byte in it, so it can't be passed to X-Plane.
+
+**When to find a dataref.** X-Plane's own datarefs exist before any plugin starts, so find them in `plugin_start`. A dataref that **another plugin** creates may not exist yet when your `plugin_start` runs, because X-Plane doesn't load plugins in a fixed order. The SDK's advice: create your own datarefs in `plugin_start`, but find other plugins' datarefs in `plugin_enable`, or the first time you need them.
+
+## Reading and writing
+
+```rust,ignore
+let feet = elevation_meters.get() / METERS_PER_FOOT;
+```
+
+`get` reads the value. It can't fail, so it returns the value itself, not a `Result`.
+
+```rust,ignore
+if let Some(elevation_feet) = &self.elevation_feet
+    && let Err(err) = elevation_feet.set(feet)
+{
+    log!("datarefs: couldn't write {ELEVATION_FEET_DATAREF}: {err}\n");
+}
+```
+
+`set` writes a value. It returns a `Result`, because some datarefs are read-only (`n` in `DataRefs.txt`). Writing one gives `DataRefWriteError::NotWritable`.
+
+**Arrays** are read and written in parts. `get(start_index, count)` reads `count` values from `start_index`, and `set(values, offset)` writes `values` from index `offset`:
+
+```rust,ignore
+if let Ok(n1) = DataRefFloatArray::find("sim/flightmodel/engine/ENGN_N1_") {
+    // Read two values, starting at index 0: engines 1 and 2.
+    let values: Vec<f32> = n1.get(0, 2);
+    log!("N1: {values:?}\n");
+}
+```
+
+Asking for more values than the array has is fine: `get` returns the ones there are.
+
+**Strings** are byte arrays. X-Plane's strings end at the first NUL byte, or at the end of the array:
+
+```rust,ignore
+/// `sim/aircraft/view/acf_ICAO` is `byte[40]`.
+const ICAO_LEN: usize = 40;
+
+if let Ok(icao) = DataRefByteArray::find("sim/aircraft/view/acf_ICAO") {
+    let bytes = icao.get(0, ICAO_LEN);
+    // The string ends at the first NUL byte, if there is one.
+    let text_bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
+    let text = String::from_utf8_lossy(text_bytes);
+    log!("ICAO: {text}\n");
+}
+```
+
+## Creating a dataref
+
+```rust,ignore
+self.elevation_feet = match DataRefDouble::create(ELEVATION_FEET_DATAREF, 0.0) {
+    // ...
+};
+```
+
+`create` registers a new dataref with X-Plane, with a starting value, and returns a handle to it. Each typed handle has one: `DataRefInt::create(name, 0)`, `DataRefFloatArray::create(name, vec![0.0; 8])`, and so on. The dataref holds its own value, which you change with `set` like any other.
+
+Once it's created, any plugin can find it by name, read it and write it. So can an aircraft's cockpit, e.g. to drive an animation.
+
+**Pick a name that's yours.** Start it with something that identifies you or your plugin (`example/datarefs/...` here), never `sim/`, which is X-Plane's. If X-Plane refuses to register it, `create` fails with `DataRefCreateError::RegisterFailed`.
+
+**Dropping the handle unregisters the dataref.** The dataref then becomes "orphaned": other plugins' handles to it still work, but reading it gives `0` (or no values, for an array), and it can't be written. If your plugin is reloaded and creates it again, those handles work again. So keep the handle in the plugin struct for as long as the dataref should exist.
+
+A dataref created this way stores a value. For a dataref whose value is worked out each time it's read, or whose writes are checked, see `PublishedDataRef` and the library's [`ex20_closure_datarefs`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex20_closure_datarefs.rs). A later chapter covers it.
+
+## A dataref of any type
+
+If you don't know a dataref's type, find it with `DataRef::find` instead. It returns a `DataRef` enum, with one variant per type:
+
+```rust,ignore
+match DataRef::find("sim/flightmodel/position/elevation") {
+    Ok(dataref) => log!("{} is a {:?}\n", dataref.name(), dataref.data_type()),
+    Err(err) => log!("not found: {err}\n"),
+}
+```
+
+Turn it into a typed handle with `try_into_int`, `try_into_double`, and so on. Most plugins don't need this. They know the type from `DataRefs.txt`, and use the typed `find`.
