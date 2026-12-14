@@ -57,4 +57,4 @@ The "Before saying a task is done" list in AGENTS.md.
   - [x] 5 Commands (2026-12-14): sample is `checks/examples/ch5_commands.rs`, fragments in `ch5_fragments.rs`; covers the re-entrant `Busy` case
   - [x] 6 Utilities (2026-12-14): sample is `checks/examples/ch6_utilities.rs`, fragments in `ch6_fragments.rs`; adds `plugin_folder`, `xplane_relative_path`, `require_sdk_version`
   - [x] 1 Introduction (2026-12-14): who it's for, what xplm-oxide covers and leaves out, requirements, the chapters, the glossary, how samples are checked
-- [ ] B: per decision 2
+- [ ] B: planned in [02-cover-the-rest-of-the-crate.md](02-cover-the-rest-of-the-crate.md)
