@@ -3,7 +3,10 @@
 # Each whole-plugin sample in the book is an example target here, named after its chapter
 # (`ch2_barebones`, ...). The book's copy and this one must stay the same. Check them all with:
 #
-#     cargo clippy --examples -- -D warnings
+#     cargo clippy --examples --all-features -- -D warnings
+#
+# The Dear ImGui samples need the `imgui` feature, which builds C++ (so it needs a C++ compiler);
+# without `--all-features` they're skipped.
 #
 # xplm-oxide is a path dependency on the workspace next to this one. Cargo builds it into
 # `checks/target/`, never into `../xplm-oxide`.
@@ -18,6 +21,9 @@ publish = false
 
 [dependencies]
 xplm-oxide = { path = "../../xplm-oxide" }
+
+[features]
+imgui = ["xplm-oxide/imgui"]
 
 # AGENTS.md's code sample rules, as lints: no panics, no `as`, SAFETY comments, no stdout.
 [lints.clippy]
@@ -98,3 +104,13 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch9_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch10_imgui"
+crate-type = ["cdylib"]
+required-features = ["imgui"]
+
+[[example]]
+name = "ch10_fragments"
+crate-type = ["cdylib"]
+required-features = ["imgui"]

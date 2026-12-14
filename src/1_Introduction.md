@@ -45,7 +45,7 @@ Each chapter builds on the ones before it:
 4. **[Commands](./5_Commands.md):** handling and running X-Plane's actions, and creating your own.
 5. **[Utilities](./6_Utilities.md):** folders, versions, situations and other small tools.
 
-More chapters are on the way: menus, windows, Dear ImGui, drawing, cockpit devices, sharing data between plugins, and the rest of the SDK.
+More chapters are on the way: drawing, cockpit devices, sharing data between plugins, and the rest of the SDK.
 
 The words this book uses in a particular sense, from X-Plane, Rust or xplm-oxide, are explained in the [Glossary](./Glossary.md). Each chapter links a term there the first time it uses it.
 

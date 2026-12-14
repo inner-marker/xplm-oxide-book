@@ -156,6 +156,10 @@ Many handles own what they stand for: while the handle exists, so does the thing
 
 A [callback](#callback) that runs when something happens. In this book, usually a command handler: a callback that X-Plane runs when a command runs.
 
+### Immediate mode
+
+A way of building a user interface where your code describes the whole window again every frame, and a widget's return value is its answer (a button returns `true` on the frame it's clicked). Dear ImGui works this way. See [Dear ImGui](./10_Dear_ImGui.md#immediate-mode).
+
 ### Plugin struct
 
 Your struct marked with [`#[xplm_plugin]`](#attribute). It *is* your plugin: xplm-oxide builds it when X-Plane loads the plugin, calls its [`Plugin` trait](#trait) methods, and drops it after `plugin_stop`. Anything the plugin keeps while it runs is a field of it.
