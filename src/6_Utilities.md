@@ -1,158 +1,250 @@
 # Utilities
 
-The XPLMUtilities header file from X-Plane's ADK provides a few categories of functionality.
+The [SDK](./Glossary.md#sdk) has a set of small, unrelated tools: X-Plane's folders, its version and language, saving and loading situations, speaking a line, reloading the scenery, and extra logging. They come from the SDK's `XPLMUtilities` header, as [commands](./Glossary.md#command) do (the [Commands](./5_Commands.md) chapter).
 
-- [Commands](5_commands.md) (covered in previous chapter)
-- File Path Utilities
-- Saving and Loading Situation & Replay Files
-- Error Callbacks
-- Version Information
-- Language Information
-- Debug String
-- Speak String
-- Reload Scenery
+The library's matching examples are [`ex6_file_path_utilities`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex6_file_path_utilities.rs) and [`ex8_utilities`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex8_utilities.rs).
 
-There are functions in the XPLMUtilities header file that are depricated, and so will not be implimented by the xplm crate. These depricated functions all under the section X-PLANE USER INTERACTION at [this link](https://developer.x-plane.com/sdk/XPLMUtilities/).
+## The code
 
-## File Path Utilities
+This plugin logs X-Plane's version, language and folders when it starts, and lists its own folder. It creates a command, `example/utilities/say_hello`, that speaks a line. While you're developing (a debug build), it also asks X-Plane to report SDK calls the plugin gets wrong:
 
-For reasons of organization, the variuous functions for working with X-Plane's file path utilities are implimented as methods of the `FilePathUtilities` struct.
+```rust,no_run
+use xplm_oxide::prelude::*;
 
-### Get System Path
+/// The command this plugin creates. It speaks a line.
+const SPEAK_COMMAND: &str = "example/utilities/say_hello";
 
-```rust
-let system_path = FilePathUtilities::get_system_path();
-```
+#[xplm_plugin(
+    name = "Utilities Plugin in Rust",
+    signature = "com.example.utilities",
+    description = "Logs X-Plane's version, language and folders, and speaks on a command.",
+    new = UtilitiesPlugin::new,
+)]
+pub struct UtilitiesPlugin {
+    speak_handler: Option<CommandHandler>,
+}
 
-### Get Prefrences Path
-
-```rust
-let prefrences_path = FilePathUtilities::get_prefrences_path();
-```
-
-### Get Directory Separator
-
-```rust
-let directory_separator = FilePathUtilities::get_directory_separator();
-```
-
-### Extract File and Path
-
-Note that this function returns a tuple where the first element contains the full path including the file name, and the second element contains just the file name.
-
-```rust
-let (full_path, file_name) = FilePathUtilities::extract_file_and_path("path/to/file.txt");
-```
-
-### Get Directory Contents
-
-```rust
-let directory_contents = FilePathUtilities::get_directory_contents("path/to/directory");
-```
-
-## Data Files
-
-You can load and save two types of data files using the X-Plane API: replay and situation files.
-
-### Loading
-
-You must specify an enum to indicate what you wish to accomplish. The function takes a `DataFileAction`  and passes the correct underlying data to the X-Plane API.
-
-Note that the file path is relative to the root X-Plane directory. For example, if you have a replay file in the `output/replays` directory, you would specify the path as `output/replays/my_replay.rep`.
-
-```rust
-// Load a replay file
-use xplm_oxide::*;
-let result = load_data_file(DataFileAction::LoadReplayMovie("path/to/replay/file.rep"));
-
-// clear the replay
-let result = load_data_file(DataFileAction::ClearReplayMovie);
-
-// Load a situation file
-let result = load_data_file(DataFileAction::LoadSituation("path/to/situation/file.sit"));
-```
-
-### Saving
-
-Here, you must specify the path at which to store the file and the file type. The file type is specified as an `DataFileType` enum.
-
-```rust
-// Store a replay file
-use xplm_oxide::*;
-let result = save_data_file(DataFileType::ReplayMovie, "path/to/replay/file.rep");
-
-// Store a situation file
-let result = save_data_file(DataFileType::Situation, "path/to/situation/file.sit");
-```
-
-## Version Information
-
-You can ask X-Plane for its verion. X-Plane will tell you the simulator version, the SDK version, and the host application ID.
-
-It was origionally intented that the X-Plane SDK could be used to build plugins for other projects by Austim Meyer and Laminar Research. However, currently, the SDK is only used for X-Plane. The host application ID will essentally always tell you that it is X-Plane.
-
-The X-Plane verion is an integer without the decimal points. For example, X-Plane 12.4.2r2 returns 124201.
-
-The SDK verion is also an integer without the decimal points. For example, SDK version 4.3.0 returns returns 40300.
-
-```rust
-let (xplane_version, xplm_version, host_app_id) = get_versions();
-
-assert_eq!(xplane_version, 124201); // 12.4.2r1 -> 124201
-assert_eq!(xplm_version, 430); // 4.3.0 -> 430
-assert_eq!(host_app_id, Some(HostApplicationID::XPlane)); // Host application is X-Plane
-```
-
-## Speak String
-
-X-Plane has a text-to-speech engine that can be used to speak a string. X-Plane uses its text-to-speach engine to speak the string passed in. Also, in X-Plane 12, the string is added to the ATC Window under the Transmission Log.
-
-```rust
-let text = "Hello, this is a test of X-Plane's text-to-speech engine.";
-speak_string(text);
-```
-
-## Reload Scenery
-
-X-Plane offers multiple ways to reload scenery. The `reload_scenery()` function will reload the scenery in the same way as selecting the "Reload Scenery" menu item under the Developer menu in X-Plane.
-
-```rust
-reload_scenery();
-```
-
-## Debug String
-
-You can use the `debug_string()` function to send a string to the X-Plane log file and the Developer log viewer in the sim.
-
-The xplm-oxide crate offers additonal functionality that builds on the basic functionality. This function and example demonstrate the basic functionality only.
-
-From X-Plane's documentation:
-> Please do not leave routine diagnostic logging enabled in your shipping plugin. The X-Plane Log file is shared by X-Plane and every plugin in the system, and plugins that (when functioning normally) print verbose log output make it difficult for developers to find error conditions from other parts of the system.
-
-```rust
-let text = "Hello, this is a test of X-Plane's debug string functionality.";
-#[cfg(debug_assertions)] // Use this so it only runs in `dev` builds.
-debug_string(text);
-```
-
-## Language Information
-
-X-Plane makes an API available to get the simulator's set language.
-
-xplm-oxide provides an enum `LanguageCode` for the language. Also, the `get_language()` function returns an `Option<LanguageCode>`.
-
-```rust
-let language = get_language();
-match language {
-    Some(lang) => {
-        println!("X-Plane's language is set to: {}", lang);
-    },
-    None => {
-        println!("X-Plane's language is set to an unknown value.");
+impl UtilitiesPlugin {
+    fn new() -> Self {
+        Self {
+            speak_handler: None,
+        }
     }
+}
+
+/// Runs when the command is released. It needs no plugin state, so it's a plain function.
+fn on_speak(phase: CommandPhase) -> CommandHandlerResult {
+    if phase == CommandPhase::End {
+        speak_string("Hello from the utilities plugin.".to_owned());
+    }
+    CommandHandlerResult::Continue
+}
+
+/// Log which X-Plane this is, and its language.
+fn log_versions() {
+    let (xplane_version, xplm_version, _host) = get_versions();
+    log!("utilities: X-Plane {xplane_version}, XPLM {xplm_version}\n");
+
+    match get_language() {
+        Some(language) => log!("utilities: language {language}\n"),
+        None => log!("utilities: language unknown\n"),
+    }
+}
+
+/// Log X-Plane's folders, and the plugin's own.
+fn log_folders() {
+    let paths = FilePathUtilities::new();
+    log!("utilities: X-Plane folder {}\n", paths.get_system_path());
+    log!("utilities: preferences file {}\n", paths.get_prefs_path());
+
+    let Some(folder) = plugin_folder() else {
+        log!("utilities: X-Plane has no folder for this plugin\n");
+        return;
+    };
+    log!("utilities: plugin folder {}\n", folder.display());
+
+    // List the plugin's folder: its platform folder, and `assets/` if it has one.
+    match paths.get_directory_contents(&folder.to_string_lossy()) {
+        Ok(names) => log!("utilities: it contains {names:?}\n"),
+        Err(err) => log!("utilities: couldn't list it: {err}\n"),
+    }
+}
+
+impl Plugin for UtilitiesPlugin {
+    fn plugin_start(&mut self) {
+        // While developing, ask X-Plane to report wrong SDK calls. Never in a release build.
+        #[cfg(debug_assertions)]
+        set_error_callback(|message: String| {
+            log!("utilities: SDK error: {message}\n");
+        });
+
+        log_versions();
+        log_folders();
+
+        match Command::create(SPEAK_COMMAND, "Say hello (book example)") {
+            Ok(command) => self.speak_handler = Some(command.register_handler_fn(true, on_speak)),
+            Err(err) => log!("utilities: couldn't create {SPEAK_COMMAND}: {err}\n"),
+        }
+    }
+
+    fn plugin_stop(&mut self) {
+        self.speak_handler = None;
+        #[cfg(debug_assertions)]
+        clear_error_callback();
+    }
+
+    fn plugin_enable(&mut self) {}
+    fn plugin_disable(&mut self) {}
+    fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
 }
 ```
 
-## Error Callbacks
+In [`Log.txt`](./Glossary.md#logtxt) you'll see lines like these (the numbers and folders depend on your X-Plane):
 
-Section work in progress.
+```text
+utilities: X-Plane 12441, XPLM 440
+utilities: language English
+utilities: X-Plane folder /Users/pilot/X-Plane 12/
+utilities: plugin folder /Users/pilot/X-Plane 12/Resources/plugins/utilities_plugin
+utilities: it contains ["mac_x64"]
+```
+
+The rest of this chapter takes the tools one at a time.
+
+## Folders and files
+
+`FilePathUtilities` gathers the SDK's path functions. Make one with `FilePathUtilities::new()`, then call its methods:
+
+| Method | Returns |
+| --- | --- |
+| `get_system_path()` | The X-Plane folder, ending with a separator, e.g. `/Users/pilot/X-Plane 12/`. |
+| `get_prefs_path()` | The full path of a file in X-Plane's preferences folder. Remove the file name to get the folder. |
+| `get_directory_contents(path)` | The names of the files and folders in `path`, as a `Result<Vec<String>, FilePathUtilitiesError>`. |
+| `extract_file_and_path(full_path)` | `(folder, file name)` for a full path. |
+| `get_directory_separator()` | `/` on macOS and Linux, `\` on Windows. |
+| `xplane_relative_path(path)` | `path` relative to the X-Plane folder, if it's inside it (see below). |
+
+Because `#[xplm_plugin]` turns on [native paths](./Glossary.md#native-paths), these are ordinary paths that Rust's `std::path` and `std::fs` understand. So you can use `std` for the rest: `Path::join` instead of adding separators by hand, and `std::fs::read_dir` instead of `get_directory_contents`, if you like.
+
+### The plugin's own folder
+
+`plugin_folder()` returns the plugin's own folder: the one that holds its platform folder (`mac_x64/`, `win_x64/` or `lin_x64/`). It's an `Option<PathBuf>`, `None` if X-Plane has no path for the plugin. It works in `plugin_start`.
+
+Use it to find files you ship with the plugin. Don't build the path from the X-Plane folder: the plugin may be installed in `Resources/plugins/`, in an aircraft, or in a scenery package, and `plugin_folder()` finds it in all three.
+
+`cargo xplm-install` installs a folder of your files next to the plugin as `assets/`. Name the folder in your `Cargo.toml`:
+
+```toml
+[package.metadata.xplm-install]
+assets = "assets"
+```
+
+A file your plugin reads itself, with `std::fs`, can use the full path:
+
+```rust,ignore
+let notes = plugin_folder().map(|folder| folder.join("assets").join("notes.txt"));
+```
+
+A file that **X-Plane** loads for you, such as a 3D object, needs a path relative to the X-Plane folder instead. `xplane_relative_path` makes one, with `/` between the parts on every platform:
+
+```rust,ignore
+let object = plugin_folder()
+    .map(|folder| folder.join("assets").join("giant.obj"))
+    .and_then(|path| FilePathUtilities::new().xplane_relative_path(&path));
+```
+
+## Situations and replays
+
+X-Plane can save the current flight as a **situation** (a starting point you can load later) or a **replay**. A plugin can save and load both:
+
+```rust,ignore
+if let Err(err) = save_data_file(DataFileType::Situation, "Output/situations/example.sit") {
+    log!("couldn't save the situation: {err}\n");
+}
+if let Err(err) = load_data_file(DataFileAction::LoadSituation("Output/situations/example.sit")) {
+    log!("couldn't load the situation: {err}\n");
+}
+```
+
+- `save_data_file(file_type, path)` saves a `DataFileType::Situation` or `DataFileType::ReplayMovie`.
+- `load_data_file(action)` loads one with `DataFileAction::LoadSituation(path)` or `DataFileAction::LoadReplayMovie(path)`, or clears the replay with `DataFileAction::ClearReplayMovie`.
+
+The paths are relative to the X-Plane folder.
+
+**Know the limit:** the only error these return is a path with a NUL byte in it. X-Plane's own result isn't checked yet, so a file that doesn't exist, or doesn't load, isn't reported as an error.
+
+## X-Plane's version
+
+```rust,ignore
+let (xplane_version, xplm_version, _host) = get_versions();
+```
+
+`get_versions` returns three things:
+
+- **The X-Plane version**, as a number: X-Plane 12.4.4 reports `12441`.
+- **The [SDK level](./Glossary.md#sdk-level)**, as a number: XPLM 4.4.0 is `440`.
+- **The host application**, an `Option<HostApplicationID>`. It's always X-Plane now. The SDK once ran in other Laminar Research programs too.
+
+**To check that X-Plane is new enough**, don't compare the numbers yourself. Use `require_sdk_version`, which returns an error that says which X-Plane is needed:
+
+```rust,ignore
+if let Err(err) = require_sdk_version(SdkVersion::V420) {
+    log!("weather changes turned off: {err}\n");
+}
+```
+
+It also allows for a mistake in X-Plane 12.4.0, which reports XPLM 4.2.1 though it has the 4.3 functions ([SDK discrepancy 2](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#2-x-plane-1240-reports-xplm-421)). To refuse to start altogether on an older X-Plane, set `Plugin::MINIMUM_SDK` instead (see [The Plugin trait](./2_Barebones.md#the-plugin-trait)).
+
+## X-Plane's language
+
+```rust,ignore
+match get_language() {
+    Some(language) => log!("utilities: language {language}\n"),
+    None => log!("utilities: language unknown\n"),
+}
+```
+
+`get_language` returns the language X-Plane's menus are in, as an `Option<LanguageCode>`: `English`, `French`, `German`, and so on. It's `None` if X-Plane reports a language xplm-oxide doesn't know. Use it to show your plugin's text in the same language.
+
+## Speaking
+
+```rust,ignore
+speak_string("Hello from the utilities plugin.".to_owned());
+```
+
+`speak_string` shows the text over the simulator and speaks it, if the user has text-to-speech turned on. It returns straight away, without waiting for the speech to finish. X-Plane may neither show nor speak it, depending on the user's settings.
+
+## Reloading the scenery
+
+```rust,ignore
+reload_scenery();
+```
+
+`reload_scenery` reloads the scenery from disk, the same as **Developer → Reload Scenery**. It picks up newly installed scenery.
+
+## More logging
+
+The [logging macros](./2_Barebones.md#logging) are what you'll normally use. There are three more ways to log:
+
+- **`debug_string(text)`** writes to `Log.txt` directly, with no plugin log file. X-Plane writes the file to disk straight away, which costs time, so don't use it for routine logging.
+- **`dbg_xp!` and `dbg_xp_msg!`** log with the plugin's name, the source file and the line number in front, like Rust's `dbg!`. Their docs say they only log in debug builds, but at the moment they log in release builds too (a bug in the library). Put them inside `#[cfg(debug_assertions)]` until it's fixed.
+
+**Don't fill `Log.txt`.** X-Plane and every plugin share it, and the SDK asks plugins not to leave routine diagnostic logging on in a plugin they ship: it hides other people's errors.
+
+## Catching wrong SDK calls
+
+```rust,ignore
+#[cfg(debug_assertions)]
+set_error_callback(|message: String| {
+    log!("utilities: SDK error: {message}\n");
+});
+```
+
+`set_error_callback` asks X-Plane to tell your plugin when it makes a call the SDK doesn't allow. The [closure](./Glossary.md#closure) gets X-Plane's message. `clear_error_callback` removes it.
+
+It's a tool for development, not for a plugin you ship:
+
+- Turning it on may turn on extra checks in X-Plane that slow it down. Hence `#[cfg(debug_assertions)]`, so it's only in debug builds.
+- The only useful response is to fix your code, so there's nothing for it to do on a user's computer.
+- Don't call the SDK from inside the [callback](./Glossary.md#callback). Log the message, and nothing else.
+- A plugin has one error callback. Setting another replaces it.

@@ -55,4 +55,5 @@ The "Before saying a task is done" list in AGENTS.md.
   - [x] 3 Flight Loops (2026-12-14): sample is `checks/examples/ch3_flight_loop.rs`; the `ignore` fragments not in it are checked in `ch3_fragments.rs`
   - [x] 4 Datarefs (2026-12-14): sample is `checks/examples/ch4_datarefs.rs`, fragments in `ch4_fragments.rs`; `PublishedDataRef` only pointed to (its own chapter in Phase B)
   - [x] 5 Commands (2026-12-14): sample is `checks/examples/ch5_commands.rs`, fragments in `ch5_fragments.rs`; covers the re-entrant `Busy` case
+  - [x] 6 Utilities (2026-12-14): sample is `checks/examples/ch6_utilities.rs`, fragments in `ch6_fragments.rs`; adds `plugin_folder`, `xplane_relative_path`, `require_sdk_version`
 - [ ] B: per decision 2
