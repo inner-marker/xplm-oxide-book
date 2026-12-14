@@ -23,3 +23,4 @@
 ---
 
 [Glossary](./Glossary.md)
+[Appendix: Building, Installing and Shipping](./Appendix_Building_and_Shipping.md)

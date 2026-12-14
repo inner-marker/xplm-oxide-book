@@ -1,8 +1,8 @@
 # 03: Core chapters (7 to 10) and the shipping appendix
 
-**Status:** approved 2026-12-14; in progress.
+**Status:** done (2026-12-14).
 
-The Core group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 7 to 10, and the appendix "Building, Installing and Shipping". Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Core" part heading to `SUMMARY.md`.
+The Core group of [plan 02](../02-cover-the-rest-of-the-crate.md): chapters 7 to 10, and the appendix "Building, Installing and Shipping". Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Core" part heading to `SUMMARY.md`.
 
 Each chapter follows chapters 2 to 6: a whole plugin first (a copy of `checks/examples/chN_*.rs`), then a section per part of it, then the rest of the API in tables and short fragments (checked in `checks/examples/chN_fragments.rs`). Glossary links at first use; new terms are added to the glossary in the same step.
 
@@ -84,4 +84,4 @@ To list in the summary, for xplm-oxide:
 - [x] 8 Menus (2026-12-14): `ch8_menus`, `ch8_fragments`; the sample removes its Plugins menu item in `plugin_stop`, as `remove_item_from`'s docs say (`ex7` doesn't)
 - [x] 9 Windows (2026-12-14): `ch9_windows`, `ch9_fragments`; glossary: Boxel, Hot key, Key sniffer, Keyboard focus, Panel Graphics, Pop-out window
 - [x] 10 Dear ImGui (2026-12-14): `ch10_imgui`, `ch10_fragments` (feature `imgui`, `required-features`; check with `--all-features`); glossary: Immediate mode; chapter 1's "more chapters" line updated
-- [ ] Appendix: Building, Installing and Shipping
+- [x] Appendix: Building, Installing and Shipping (2026-12-14): `appendix_fragments`; linked from chapter 2's install section. Release builds: only the library's own `[profile.release]` (stated as its workspace setting) and a warning against `panic = "abort"`, which stops xplm-oxide catching panics
