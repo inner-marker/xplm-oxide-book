@@ -1,6 +1,6 @@
 # 02: Cover the rest of xplm-oxide
 
-**Status:** decisions made 2026-12-14; waiting for approval of the plan.
+**Status:** approved 2026-12-14; Core (plan 03) next.
 
 Phase B of [plan 01](01-update-to-current-api.md): chapters for everything in xplm-oxide that chapters 1 to 6 don't cover. Plan 01 decided the groups and their order (decision 2). This plan proposes the chapters, what each one covers, and how they're written.
 
@@ -94,7 +94,7 @@ Numbering continues from chapter 6 (chapters 7 to 23), in plan 01's group order.
 
 - [x] Decisions 1 to 4
 - [x] "Getting Started" part heading (2026-12-14)
-- [ ] Core (plan 03), with the appendix
+- [ ] Core ([plan 03](03-core.md)), with the appendix
 - [ ] Drawing and UI (plan 04)
 - [ ] Between plugins (plan 05)
 - [ ] The simulation (plan 06)
