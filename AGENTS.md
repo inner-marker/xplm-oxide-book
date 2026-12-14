@@ -57,6 +57,7 @@ Use `rg`, not `grep`, for searching.
 
 - **Plain words, short sentences.** Explain the why, not only the what. The reader may know Rust but not X-Plane, or X-Plane but not Rust; say which one a passage assumes.
 - One idea per paragraph. Lists for steps and options, tables for comparisons.
+- **Explain jargon in the glossary** (`src/Glossary.md`): a term the reader may not know (handle, callback, plugin struct, re-entrant call, …) gets its own heading there, and each chapter links it the first time the chapter uses it. Add new terms as chapters need them.
 - Name things exactly as the code does, in backticks: `PublishedDataRef::builder`, `ex22_avionics`, `xplm440`.
 - Link to the library's docs, examples and SDK discrepancies rather than repeating them at length.
 - **Say what doesn't work.** Where X-Plane behaves differently from its headers, or a feature has a known limit, the book says so plainly (e.g. no horizontal wheel scrolling in plugin windows on macOS, SDK discrepancy 12).

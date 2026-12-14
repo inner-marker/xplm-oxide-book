@@ -18,7 +18,7 @@ sim/flightmodel/position/elevation	double	n	meters	The elevation above MSL of th
 
 The columns are the name, the type, whether it's writable (`y` or `n`), the units, and a description. So `elevation` is a read-only `double`, in meters. The same list is on [X-Plane's developer site](https://developer.x-plane.com/datarefs/), but the file is the one that matches your X-Plane.
 
-**Using a dataref takes two steps.** First you *find* it by name, once, which gives you a handle. Then you read or write the value through the handle, as often as you like. The SDK calls finding "relatively expensive", and reading through a handle cheap (about two function calls). So find each dataref once and keep the handle, as you did with the flight loop.
+**Using a dataref takes two steps.** First you *find* it by name, once, which gives you a [handle](./Glossary.md#handle). Then you read or write the value through the handle, as often as you like. The [SDK](./Glossary.md#sdk) calls finding "relatively expensive", and reading through a handle cheap (about two function calls). So find each dataref once and keep the handle, as you did with the [flight loop](./Glossary.md#flight-loop).
 
 ## The code
 
@@ -125,7 +125,7 @@ impl Plugin for DatarefsPlugin {
 }
 ```
 
-After five seconds in a flight, `Log.txt` has a line like `datarefs: elevation 1250 ft`. To watch the plugin's own dataref change, use a dataref browser plugin such as DataRefTool, and search for `example/datarefs`.
+After five seconds in a flight, [`Log.txt`](./Glossary.md#logtxt) has a line like `datarefs: elevation 1250 ft`. To watch the plugin's own dataref change, use a dataref browser plugin such as DataRefTool, and search for `example/datarefs`.
 
 ## Typed handles
 
@@ -225,7 +225,7 @@ Once it's created, any plugin can find it by name, read it and write it. So can 
 
 **Pick a name that's yours.** Start it with something that identifies you or your plugin (`example/datarefs/...` here), never `sim/`, which is X-Plane's. If X-Plane refuses to register it, `create` fails with `DataRefCreateError::RegisterFailed`.
 
-**Dropping the handle unregisters the dataref.** The dataref then becomes "orphaned": other plugins' handles to it still work, but reading it gives `0` (or no values, for an array), and it can't be written. If your plugin is reloaded and creates it again, those handles work again. So keep the handle in the plugin struct for as long as the dataref should exist.
+**Dropping the handle unregisters the dataref.** The dataref then becomes "[orphaned](./Glossary.md#orphaned-dataref)": other plugins' handles to it still work, but reading it gives `0` (or no values, for an array), and it can't be written. If your plugin is reloaded and creates it again, those handles work again. So keep the handle in the [plugin struct](./Glossary.md#plugin-struct) for as long as the dataref should exist.
 
 A dataref created this way stores a value. For a dataref whose value is worked out each time it's read, or whose writes are checked, see `PublishedDataRef` and the library's [`ex20_closure_datarefs`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex20_closure_datarefs.rs). A later chapter covers it.
 

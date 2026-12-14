@@ -1,0 +1,137 @@
+# Glossary
+
+The words this book uses in a particular sense. Some are X-Plane's, some are Rust's, and some are xplm-oxide's. Each chapter links a term here the first time it uses it.
+
+## X-Plane terms
+
+### SDK
+
+X-Plane's Software Development Kit: the C functions X-Plane offers plugins, and the header files that describe them. Its functions start with `XPLM` (X-Plane Plugin Manager), e.g. `XPLMFindDataRef`. xplm-oxide wraps them in safe Rust. This book follows SDK version 4.4.0 (XPLM 4.4), which comes with X-Plane 12.4.4.
+
+### SDK level
+
+A version of the SDK, written XPLM 4.0, 4.1, … 4.4. Each X-Plane version supports a level, and each level adds functions. A plugin needs the X-Plane version of the newest function it calls. In xplm-oxide, the levels above 4.0 are [Cargo features](#cargo-feature) (`xplm410` … `xplm440`). See [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
+
+### Plugin
+
+A dynamic library that X-Plane loads, with the file extension `.xpl`. It runs inside X-Plane, on X-Plane's main thread, and talks to X-Plane only through the [SDK](#sdk).
+
+### Plugin Admin
+
+X-Plane's window for plugins, under **Plugins → Plugin Admin**. It lists every loaded plugin by name, and lets the user enable or disable each one.
+
+### Signature
+
+A plugin's unique ID, such as `com.example.barebones`. Other plugins find yours by its signature. It's reverse-DNS style: your domain, backwards, then the plugin's name.
+
+### Entry point
+
+One of the five C functions X-Plane calls in every plugin: `XPluginStart`, `XPluginStop`, `XPluginEnable`, `XPluginDisable` and `XPluginReceiveMessage`. In xplm-oxide, [`#[xplm_plugin]`](#attribute) writes them for you, and each one calls a method of the [`Plugin` trait](#trait).
+
+### Enabled and disabled
+
+A loaded plugin is either enabled (running) or disabled. The user switches between them in [Plugin Admin](#plugin-admin). X-Plane doesn't call a disabled plugin's [callbacks](#callback), but anything the plugin created stays.
+
+### Plugins folder
+
+A folder named `plugins` that X-Plane loads plugins from. There's one in `X-Plane 12/Resources/` (loaded for every flight), and an aircraft or a scenery package can have its own (loaded only with that aircraft or scenery). Each plugin is a folder inside it, laid out as `<name>/<platform>/<name>.xpl`.
+
+### Log.txt
+
+X-Plane's log file, in the `X-Plane 12` folder. X-Plane and every plugin write to it, so start each of your lines with your plugin's name. It's the first place to look when a plugin doesn't load or doesn't work.
+
+### Native paths
+
+File paths in the operating system's own form, e.g. `/Users/pilot/X-Plane 12/` on macOS. Without them, X-Plane gives macOS plugins old-style `Macintosh HD:Users:pilot:X-Plane 12:` paths, which Rust's `std::fs` can't use. [`#[xplm_plugin]`](#attribute) turns native paths on.
+
+### In-sim
+
+Inside the running simulator. Something "checked in-sim" was tried in X-Plane itself, not only compiled.
+
+### Flight loop
+
+A [callback](#callback) that X-Plane runs during its frame, on a schedule you choose: every frame, every few seconds, or not at all until you schedule it. See [Flight Loops](./3_Flight_Loops.md).
+
+### Flight model
+
+X-Plane's physics: the part of each frame that works out how the aircraft moves. A flight loop runs either just before it or just after it (its *phase*).
+
+### Dataref
+
+A named value in X-Plane, such as `sim/flightmodel/position/elevation` (the aircraft's elevation). Plugins read and write datarefs, and can create their own. See [Datarefs](./4_Datarefs.md).
+
+### Orphaned dataref
+
+A dataref whose plugin has unloaded. Handles to it still work, but it reads as `0` and can't be written, until a plugin creates it again.
+
+### Command
+
+A named action in X-Plane, such as `sim/flight_controls/landing_gear_toggle`. Keys, joystick buttons and cockpit switches run commands, and so can plugins. See [Commands](./5_Commands.md).
+
+### Command phase
+
+The part of a command's press that a [handler](#handler) is called for: `Begin` (pressed), `Continue` (held down) or `End` (released).
+
+## Rust terms
+
+These are standard Rust. The [Rust Book](https://doc.rust-lang.org/book/) explains each one at length.
+
+### cdylib
+
+A Cargo crate type: a dynamic library with C-style functions, which programs written in other languages (such as X-Plane) can load. Every plugin crate has `crate-type = ["cdylib"]`.
+
+### Cargo feature
+
+An optional part of a crate, turned on in `Cargo.toml`. xplm-oxide uses features for the [SDK levels](#sdk-level) (`xplm410` … `xplm440`, all on by default) and for Dear ImGui windows (`imgui`, off by default).
+
+### Prelude
+
+A module that re-exports what you usually need, so one `use` brings it all in. Every sample in this book starts with `use xplm_oxide::prelude::*;`.
+
+### Attribute
+
+The `#[...]` written above an item, such as `#[derive(Default)]`. `#[xplm_plugin(...)]` is an attribute macro: it reads the struct below it and writes more code, here the plugin's [entry points](#entry-point).
+
+### Trait
+
+A set of methods that a type promises to have. The `Plugin` trait is the five methods X-Plane needs: `plugin_start`, `plugin_stop`, `plugin_enable`, `plugin_disable` and `plugin_receive_message`.
+
+### Closure
+
+A function written inline, such as `|phase| { ... }`, that can capture (borrow or own) values from around it. Some xplm-oxide functions take a closure as a [callback](#callback).
+
+### Panic
+
+Rust's way of stopping when something goes wrong that the code didn't handle, e.g. `unwrap()` on an `Err`. A panic that reached X-Plane would crash it, so xplm-oxide catches panics at every [entry point](#entry-point) and callback and logs them. Better still, don't panic: handle every `Result`.
+
+### Option and Result
+
+`Option<T>` is a value that may be missing: `Some(value)` or `None`. `Result<T, E>` is the outcome of something that can fail: `Ok(value)` or `Err(error)`. Plugin struct fields are often `Option`s because they're filled in `plugin_start`, after the struct is built. Most xplm-oxide calls that ask X-Plane for something return a `Result`.
+
+## xplm-oxide terms
+
+### Plugin struct
+
+Your struct marked with [`#[xplm_plugin]`](#attribute). It *is* your plugin: xplm-oxide builds it when X-Plane loads the plugin, calls its [`Plugin` trait](#trait) methods, and drops it after `plugin_stop`. Anything the plugin keeps while it runs is a field of it.
+
+### Handle
+
+A value that stands for something in X-Plane, so your code can use it. X-Plane's handles are opaque: a number or pointer that means nothing to you, only to X-Plane. xplm-oxide wraps each one in a Rust type, such as `FlightLoop`, `DataRefDouble` or `CommandHandler`.
+
+Many handles own what they stand for: while the handle exists, so does the thing in X-Plane, and dropping the handle removes it (a flight loop is destroyed, a dataref is unregistered, a command handler is unregistered). That's why handles are kept in fields of the [plugin struct](#plugin-struct). Some are only references, such as `Command`: dropping them changes nothing in X-Plane.
+
+### Callback
+
+A function of yours that X-Plane calls, rather than your own code: a flight loop, a command handler, a menu click. You give it to X-Plane when you register it, and X-Plane calls it when the time comes.
+
+### Handler
+
+A [callback](#callback) that runs when something happens. In this book, usually a command handler: a callback that X-Plane runs when a command runs.
+
+### with_state
+
+The method [`#[xplm_plugin]`](#attribute) adds to your plugin struct, so callbacks can reach it: `MyPlugin::with_state(|plugin| ...)`. It gives the closure `&mut` the plugin struct, or a `StateError` if it can't. The `*_plugin_fn` and `*_plugin_handler` helpers, such as `FlightLoop::create_plugin_fn`, call it for you.
+
+### Re-entrant call
+
+A callback that X-Plane runs while your plugin is still inside another one: your code calls X-Plane, and X-Plane calls your plugin back before returning. The plugin struct is still in use further up the call stack, so [`with_state`](#with_state) gives `StateError::Busy`. The [Commands](./5_Commands.md#when-your-own-handler-doesnt-run) chapter has an example.

@@ -6,3 +6,7 @@
 - [Datarefs](./4_Datarefs.md)
 - [Commands](./5_Commands.md)
 - [Utilities](./6_Utilities.md)
+
+---
+
+[Glossary](./Glossary.md)

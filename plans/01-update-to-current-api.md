@@ -39,6 +39,7 @@ The library covers much more than the book now: menus, windows, Dear ImGui, widg
 3. **Installing:** show both. First the folder layout by hand, then `cargo xplm-install`, with a note that it isn't published yet.
 4. **Sample checks:** a check crate in this repository, `checks/`, with a path dependency on `../xplm-oxide`. Each whole-plugin sample is its own example target (`checks/examples/ch2_barebones.rs`, …), because `#[xplm_plugin]` generates X-Plane's entry points and two plugins can't share one library. It builds into its own `checks/target/` (git-ignored), never into `../xplm-oxide`. Each sample in the book is a copy of the code in `checks/`; a fragment marked `ignore` says why.
 5. **Appendices:** remove them for now (from `SUMMARY.md`, and delete the three files).
+6. **Glossary** (asked for 2026-12-14): `src/Glossary.md`, last in `SUMMARY.md`, one heading per term (X-Plane, Rust and xplm-oxide terms). Each chapter links a term to it the first time the chapter uses it. Chapters 2 to 5 were linked before chapter 6 was written.
 
 ## Checks for each chunk
 
@@ -46,7 +47,8 @@ The "Before saying a task is done" list in AGENTS.md.
 
 ## Progress
 
-- [x] Decisions 1 to 5
+- [x] Decisions 1 to 6
+- [x] Glossary written; chapters 2 to 5 linked (2026-12-14)
 - [x] A: file names, appendices removed, `checks/` crate set up (2026-12-14). `checks/` lints AGENTS.md's sample rules (no panics, no `as`, SAFETY comments, no stdout); `cargo clippy --examples -- -D warnings` there checks every sample.
 - [ ] A: chapters 1 to 6, one chunk each
   - [x] 2 Barebones (2026-12-14): sample is `checks/examples/ch2_barebones.rs`; install by hand and with `cargo xplm-install`

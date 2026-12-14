@@ -1,6 +1,6 @@
 # Barebones Plugin
 
-This chapter builds the smallest plugin that X-Plane will load. It shows up in **Plugins → Plugin Admin**, writes one line to the log, and does nothing else. Every later chapter starts from it.
+This chapter builds the smallest plugin that X-Plane will load. It shows up in **Plugins → [Plugin Admin](./Glossary.md#plugin-admin)**, writes one line to the log, and does nothing else. Every later chapter starts from it.
 
 It assumes you can create a Rust project with Cargo. It doesn't assume you've written an X-Plane plugin before. The library's matching example is [`ex1_bare_bones`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex1_bare_bones.rs).
 
@@ -27,9 +27,9 @@ crate-type = ["cdylib"]
 xplm-oxide = { git = "https://github.com/inner-marker/xplm-oxide" }
 ```
 
-**Why `cdylib`:** X-Plane loads plugins as dynamic libraries (a `.dylib` on macOS, a `.dll` on Windows, a `.so` on Linux), and calls functions in them by their C names. `cdylib` tells Cargo to build that kind of library.
+**Why `cdylib`:** X-Plane loads plugins as dynamic libraries (a `.dylib` on macOS, a `.dll` on Windows, a `.so` on Linux), and calls functions in them by their C names. [`cdylib`](./Glossary.md#cdylib) tells Cargo to build that kind of library.
 
-**Which X-Plane:** with its default features, xplm-oxide gives you every wrapper up to XPLM 4.4, and a plugin needs the X-Plane version of the newest function it calls. This plugin only logs, so it runs on any X-Plane 12. The features are explained in [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
+**Which X-Plane:** with its default [features](./Glossary.md#cargo-feature), xplm-oxide gives you every wrapper up to XPLM 4.4, and a plugin needs the X-Plane version of the newest function it calls. This plugin only logs, so it runs on any X-Plane 12. The features are explained in [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
 
 ## The code
 
@@ -65,7 +65,7 @@ That's the whole plugin. The rest of this chapter goes through it part by part, 
 use xplm_oxide::prelude::*;
 ```
 
-The prelude brings in everything a plugin usually needs: the `#[xplm_plugin]` attribute, the `Plugin` trait, the logging macros, and the wrappers for each part of the SDK. Every sample in this book starts with this line.
+The [prelude](./Glossary.md#prelude) brings in everything a plugin usually needs: the `#[xplm_plugin]` [attribute](./Glossary.md#attribute), the `Plugin` [trait](./Glossary.md#trait), the logging macros, and the wrappers for each part of the [SDK](./Glossary.md#sdk). Every sample in this book starts with this line.
 
 ## The plugin struct
 
@@ -79,7 +79,7 @@ The prelude brings in everything a plugin usually needs: the `#[xplm_plugin]` at
 pub struct BareBonesPlugin;
 ```
 
-A plugin written with xplm-oxide is a struct. Anything the plugin keeps while it runs (a flight loop, a dataref, a window) becomes a field of this struct. This one keeps nothing, so it has no fields. You can give it any name.
+A plugin written with xplm-oxide is a struct. Anything the plugin keeps while it runs (a [flight loop](./Glossary.md#flight-loop), a [dataref](./Glossary.md#dataref), a window) becomes a field of this struct. This one keeps nothing, so it has no fields. You can give it any name.
 
 The `#[xplm_plugin(...)]` attribute is what makes the struct a plugin. It takes these arguments:
 
@@ -90,16 +90,16 @@ The `#[xplm_plugin(...)]` attribute is what makes the struct a plugin. It takes 
 | `description` | One line, shown in **Plugin Admin**. |
 | `new` (optional) | A function that builds the struct, e.g. `new = MyPlugin::new`. Without it, the struct is built with `Default::default()`, which is why this one has `#[derive(Default)]`. The [Flight Loops](./3_Flight_Loops.md) chapter uses `new`. |
 
-The strings are checked when the plugin compiles. A signature that isn't reverse-DNS, or a string longer than X-Plane's 255-byte limit, is a compile error rather than a surprise in X-Plane.
+The strings are checked when the plugin compiles. A [signature](./Glossary.md#signature) that isn't reverse-DNS, or a string longer than X-Plane's 255-byte limit, is a compile error rather than a surprise in X-Plane.
 
-**What the attribute does for you.** X-Plane talks to a plugin through five C functions with fixed names (`XPluginStart`, `XPluginStop`, `XPluginEnable`, `XPluginDisable` and `XPluginReceiveMessage`). The attribute writes them, and each one calls the matching method of your `Plugin` trait. On the way, it:
+**What the attribute does for you.** X-Plane talks to a plugin through five C functions with fixed names, its [entry points](./Glossary.md#entry-point) (`XPluginStart`, `XPluginStop`, `XPluginEnable`, `XPluginDisable` and `XPluginReceiveMessage`). The attribute writes them, and each one calls the matching method of your `Plugin` trait. On the way, it:
 
 - reports the name, signature and description to X-Plane;
 - starts the plugin's log file (see [Logging](#logging));
-- turns on native paths, so the file paths X-Plane gives you work with Rust's `std::fs` (on macOS, without it, X-Plane uses old-style `Disk:Folder:` paths);
-- catches any panic in your code and logs it. A panic that reached X-Plane would crash the simulator.
+- turns on [native paths](./Glossary.md#native-paths), so the file paths X-Plane gives you work with Rust's `std::fs` (on macOS, without it, X-Plane uses old-style `Disk:Folder:` paths);
+- catches any [panic](./Glossary.md#panic) in your code and logs it. A panic that reached X-Plane would crash the simulator.
 
-It also stores the struct where your callbacks can reach it later. The [Flight Loops](./3_Flight_Loops.md) chapter shows how.
+It also stores the struct where your [callbacks](./Glossary.md#callback) can reach it later. The [Flight Loops](./3_Flight_Loops.md) chapter shows how.
 
 ## The Plugin trait
 
@@ -119,19 +119,19 @@ The `Plugin` trait has five methods, and you must write all five, even if they'r
 
 | Method | When X-Plane calls it | Use it to |
 | --- | --- | --- |
-| `plugin_start` | Once, when X-Plane loads the plugin (at start-up, or when plugins are reloaded). | Find datarefs and commands, create flight loops and menus. |
-| `plugin_enable` | Just after `plugin_start`, and again each time the user enables the plugin in **Plugin Admin**. | Start anything that should only run while the plugin is enabled. |
+| `plugin_start` | Once, when X-Plane loads the plugin (at start-up, or when plugins are reloaded). | Find datarefs and [commands](./Glossary.md#command), create flight loops and menus. |
+| `plugin_enable` | Just after `plugin_start`, and again each time the user enables the plugin in **Plugin Admin**. | Start anything that should only run while the plugin is [enabled](./Glossary.md#enabled-and-disabled). |
 | `plugin_disable` | When the user disables the plugin, and before `plugin_stop`. | Stop what `plugin_enable` started. |
 | `plugin_stop` | Once, when X-Plane unloads the plugin (when it quits, or reloads plugins). | Clean up. After this, the struct is dropped. |
 | `plugin_receive_message` | When X-Plane or another plugin sends this plugin a message, e.g. "an aircraft was loaded". | React to events in the simulator. |
 
 **Enabled and disabled.** While a plugin is disabled, X-Plane stops calling its callbacks, but anything it created stays. For example, `ex22_avionics` creates its cockpit device in `plugin_enable` and removes it in `plugin_disable`. If it kept the device while disabled, the device would stay on screen showing its last picture.
 
-**Cleaning up.** You rarely have to undo things by hand. xplm-oxide's handles (a `FlightLoop`, a `Menu`, a `Window`, …) unregister themselves when they're dropped. xplm-oxide drops the plugin struct just after `plugin_stop`, so a handle kept in a field is cleaned up then.
+**Cleaning up.** You rarely have to undo things by hand. xplm-oxide's [handles](./Glossary.md#handle) (a `FlightLoop`, a `Menu`, a `Window`, …) unregister themselves when they're dropped. xplm-oxide drops the [plugin struct](./Glossary.md#plugin-struct) just after `plugin_stop`, so a handle kept in a field is cleaned up then.
 
 `plugin_receive_message` gets a `PluginMessage`: who sent it (`from`), what it is (`message`, a number), and optional data. X-Plane's own messages can be decoded with `XPLMMessage::from_raw`, as `ex15_planes` does. This plugin ignores them all.
 
-**The oldest X-Plane.** The trait also has a constant, `MINIMUM_SDK`, which this plugin leaves at its default (`SdkVersion::V400`, any X-Plane 12). A plugin that needs a newer X-Plane sets it, and then refuses to start on an older one, with a line in `Log.txt` that says why. See [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
+**The oldest X-Plane.** The trait also has a constant, `MINIMUM_SDK`, which this plugin leaves at its default (`SdkVersion::V400`, any X-Plane 12). A plugin that needs a newer X-Plane sets it, and then refuses to start on an older one, with a line in [`Log.txt`](./Glossary.md#logtxt) that says why. See [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
 
 ## Logging
 
@@ -152,7 +152,7 @@ End each message with `\n`: `Log.txt` is one file shared with X-Plane and every 
 
 ## Build and install
 
-X-Plane looks for plugins in a `plugins` folder, laid out as `<name>/<platform>/<name>.xpl`. The `.xpl` file is the library Cargo built, renamed. There are two ways to put it there.
+X-Plane looks for plugins in a [`plugins` folder](./Glossary.md#plugins-folder), laid out as `<name>/<platform>/<name>.xpl`. The `.xpl` file is the library Cargo built, renamed. There are two ways to put it there.
 
 ### By hand
 
