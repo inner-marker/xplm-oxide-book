@@ -13,6 +13,7 @@
 
 - [Plugin State and Messages](./7_Plugin_State_and_Messages.md)
 - [Menus](./8_Menus.md)
+- [Windows](./9_Windows.md)
 
 ---
 

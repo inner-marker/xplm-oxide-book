@@ -82,6 +82,6 @@ To list in the summary, for xplm-oxide:
 - [x] Plan approved (2026-12-14)
 - [x] 7 Plugin State and Messages (2026-12-14): `ch7_messages`, `ch7_fragments`; "Core" part heading; glossary: Main thread, Message
 - [x] 8 Menus (2026-12-14): `ch8_menus`, `ch8_fragments`; the sample removes its Plugins menu item in `plugin_stop`, as `remove_item_from`'s docs say (`ex7` doesn't)
-- [ ] 9 Windows
+- [x] 9 Windows (2026-12-14): `ch9_windows`, `ch9_fragments`; glossary: Boxel, Hot key, Key sniffer, Keyboard focus, Panel Graphics, Pop-out window
 - [ ] 10 Dear ImGui
 - [ ] Appendix: Building, Installing and Shipping

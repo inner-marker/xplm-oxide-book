@@ -90,3 +90,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch8_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch9_windows"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch9_fragments"
+crate-type = ["cdylib"]

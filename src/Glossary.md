@@ -4,6 +4,10 @@ The words this book uses in a particular sense. Some are X-Plane's, some are Rus
 
 ## X-Plane terms
 
+### Boxel
+
+X-Plane's unit for positions and sizes in its user interface. A boxel is a pixel at 100% interface scale, and two pixels at 200%, so windows keep their size next to X-Plane's own. See [Windows](./9_Windows.md#where-a-window-goes).
+
 ### Command
 
 A named action in X-Plane, such as `sim/flight_controls/landing_gear_toggle`. Keys, joystick buttons and cockpit switches run commands, and so can plugins. See [Commands](./5_Commands.md).
@@ -32,9 +36,21 @@ A [callback](#callback) that X-Plane runs during its frame, on a schedule you ch
 
 X-Plane's physics: the part of each frame that works out how the aircraft moves. A flight loop runs either just before it or just after it (its *phase*).
 
+### Hot key
+
+A key combination that runs a plugin's [closure](#closure) whatever window has the keyboard, such as Shift+F8. Plugin hot keys don't appear in X-Plane's keyboard settings. See [Windows](./9_Windows.md#hot-keys).
+
 ### In-sim
 
 Inside the running simulator. Something "checked in-sim" was tried in X-Plane itself, not only compiled.
+
+### Key sniffer
+
+A [callback](#callback) that sees key presses before X-Plane acts on them, and can pass each one on or stop it. See [Windows](./9_Windows.md#key-sniffers).
+
+### Keyboard focus
+
+Which window gets the keys. Normally X-Plane has it, and keys run its commands. A plugin window can take it while the user types, and should give it back. See [Windows](./9_Windows.md#the-keyboard).
 
 ### Log.txt
 
@@ -56,6 +72,10 @@ File paths in the operating system's own form, e.g. `/Users/pilot/X-Plane 12/` o
 
 A dataref whose plugin has unloaded. Handles to it still work, but it reads as `0` and can't be written, until a plugin creates it again.
 
+### Panel Graphics
+
+X-Plane's drawing API for plugin windows and instruments, new in X-Plane 12.4.4: shapes, lines, text and images, drawn in a draw callback. See [Windows](./9_Windows.md#drawing).
+
 ### Plugin
 
 A dynamic library that X-Plane loads, with the file extension `.xpl`. It runs inside X-Plane, on X-Plane's main thread, and talks to X-Plane only through the [SDK](#sdk).
@@ -67,6 +87,10 @@ X-Plane's window for plugins, under **Plugins → Plugin Admin**. It lists every
 ### Plugins folder
 
 A folder named `plugins` that X-Plane loads plugins from. There's one in `X-Plane 12/Resources/` (loaded for every flight), and an aircraft or a scenery package can have its own (loaded only with that aircraft or scenery). Each plugin is a folder inside it, laid out as `<name>/<platform>/<name>.xpl`.
+
+### Pop-out window
+
+A plugin window moved out of X-Plane's window into a window of its own from the operating system, which the user can put on another monitor. See [Windows](./9_Windows.md#changing-the-window-windowref).
 
 ### SDK
 
