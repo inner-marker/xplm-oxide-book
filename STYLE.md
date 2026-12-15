@@ -110,6 +110,8 @@ verification and scope.
 - Add a short explanation beside the link only if the sentence is unclear without it. Exception: if explaining the term is on-topic for the chapter (example: explaining a dataref in the dataref chapter is OK).
 - If a needed term is missing, add it to the glossary in the same change.
 - Don't redefine a term in a chapter. If the glossary is wrong, fix it there.
+- The name `xplm-oxide` andothe names of other crates should be surrounded by backticks.
+- When a code symbol (function, struct, trait, enum, constant, macro, module, ...) is mentioned in text, surround it with backticks. Example: `XPlane::get_dataref`.
 
 ## Glossary Entries
 
@@ -190,3 +192,9 @@ verification and scope.
   the rendered book, and every push to `main` publishes it.
 - Reread once, only to delete words.
 - Report what you verified and what remains unverified.
+
+
+## Examples
+
+This section provides some examples, both bad and good.
+
