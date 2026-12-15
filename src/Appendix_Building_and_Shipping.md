@@ -163,7 +163,7 @@ Turn the defaults off and choose a level:
 ```toml
 [dependencies]
 # Runs on X-Plane 12.3.0 or newer. Using an XPLM 4.3 or 4.4 function is now a compile error.
-xplm-oxide = { git = "https://github.com/inner-marker/xplm-oxide", default-features = false, features = ["xplm420"] }
+xplm-oxide = { version = "0.1", default-features = false, features = ["xplm420"] }
 ```
 
 Now the compiler stops you calling anything too new. With `default-features = false` and no level at all, the plugin runs on X-Plane 12.04.

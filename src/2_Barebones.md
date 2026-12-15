@@ -24,12 +24,14 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-xplm-oxide = { git = "https://github.com/inner-marker/xplm-oxide" }
+xplm-oxide = "0.1"
 ```
 
 **X-Plane loads plugins as dynamic libraries.** That's a `.dylib` on macOS, a `.dll` on Windows and a `.so` on Linux. X-Plane calls functions in them by their C names. [`cdylib`](./Glossary.md#cdylib) tells Cargo to build that kind of library.
 
 **A plugin needs the X-Plane version of the newest function it calls.** With its default [features](./Glossary.md#cargo-feature), `xplm-oxide` gives you every wrapper up to XPLM 4.4. This plugin only logs, so it runs on any X-Plane 12. The features are explained in [X-Plane versions and Cargo features](https://github.com/inner-marker/xplm-oxide#x-plane-versions-and-cargo-features).
+
+**You can also depend on the repository.** To try changes that haven't been released yet, use `xplm-oxide = { git = "https://github.com/inner-marker/xplm-oxide" }`. What has changed since the last release is under "Unreleased" in the [CHANGELOG](https://github.com/inner-marker/xplm-oxide/blob/master/CHANGELOG.md).
 
 ## The Code
 

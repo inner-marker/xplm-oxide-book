@@ -30,7 +30,7 @@ A [plugin](./Glossary.md#plugin) is a library that X-Plane loads and runs inside
 
 `xplm-oxide` doesn't wrap everything in the SDK. Some old parts are left out on purpose. For example, it has no OpenGL drawing, so windows draw with [Panel Graphics](./Glossary.md#panel-graphics). Panel Graphics needs X-Plane 12.4.4 (XPLM 4.4, the `xplm440` feature, on by default). Every SDK function and whether it's wrapped is listed in [`PROGRESS.md`](https://github.com/inner-marker/xplm-oxide/blob/master/PROGRESS.md).
 
-`xplm-oxide` is before version 1.0, and isn't on crates.io yet. You use it from its git repository, and the [Barebones](./2_Barebones.md) chapter shows how. Its API may still change between versions.
+`xplm-oxide` is on [crates.io](https://crates.io/crates/xplm-oxide), and the [Barebones](./2_Barebones.md) chapter shows how to add it to a plugin. It's before version 1.0, so a breaking change raises the minor version (from 0.1 to 0.2), and any other change raises the patch version. Each release's changes are in the [CHANGELOG](https://github.com/inner-marker/xplm-oxide/blob/master/CHANGELOG.md).
 
 ## What You Need
 
@@ -99,7 +99,7 @@ Each chapter builds on the ones before it. The chapters are in these sections:
 ## Where Else to Look
 
 - **The [`xplm-oxide` repository](https://github.com/inner-marker/xplm-oxide)** on GitHub, for the library's source and README.
-- **The API documentation.** Run `cargo doc --open` in your plugin's folder, and find `xplm_oxide` in the list. Once `xplm-oxide` is on crates.io, its documentation will also be on docs.rs.
+- **The [API reference](https://docs.rs/xplm-oxide)** on docs.rs. It covers every feature, including `imgui`.
 - **The [library's examples](https://github.com/inner-marker/xplm-oxide/tree/master/examples).**
 - **[SDK discrepancies](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md)**, the places where X-Plane does something different from what the SDK's headers say. They were found while building `xplm-oxide`. The book links to them where they matter.
 - **X-Plane's [SDK documentation](https://developer.x-plane.com/sdk/)**, for what each SDK function does. Check which SDK version a page describes. This book follows SDK 4.4.0, the final release (4.4.0-r2), not the earlier beta.
