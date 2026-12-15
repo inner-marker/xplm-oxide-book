@@ -1,30 +1,30 @@
 # Commands
 
-A command is an action in X-Plane: "toggle the landing gear", "pause", "flaps down one notch". The user runs commands with keys, joystick buttons and clicks in the cockpit. Plugins can run them too, react when they run, and create new ones.
+A [command](./Glossary.md#command) is an action in X-Plane, such as "toggle the landing gear", "pause" or "flaps down one notch". The user runs commands with keys, joystick buttons and clicks in the cockpit. Plugins can run them too, react when they run, and create new ones.
 
-Datarefs are *values*; commands are *actions*. A plugin that wants to know the gear's position reads a [dataref](./Glossary.md#dataref). A plugin that wants to move the gear lever the way the pilot would runs a command.
+Datarefs are *values*, and commands are *actions*. A plugin that wants to know the gear's position reads a [dataref](./Glossary.md#dataref). A plugin that wants to move the gear lever the way the pilot would runs a command.
 
 This chapter creates a command and handles it, and handles one of X-Plane's own. It uses the [plugin struct](./Glossary.md#plugin-struct) and [callbacks](./Glossary.md#callback) from the [Flight Loops](./3_Flight_Loops.md) chapter. The library's matching examples are [`ex4_commands`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex4_commands.rs) and [`ex5_three_position_switch`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex5_three_position_switch.rs), which drives a cockpit switch with two commands and a dataref.
 
-## What a command is
+## What a Command Is
 
-Like datarefs, commands have permanent names that look like paths, e.g. `sim/flight_controls/landing_gear_toggle`. X-Plane's own start with `sim/`. Their list is in `X-Plane 12/Resources/plugins/Commands.txt`, one per line, with a description:
+Like datarefs, commands have permanent names that look like paths, for example `sim/flight_controls/landing_gear_toggle`. X-Plane's own start with `sim/`. Their list is in `X-Plane 12/Resources/plugins/Commands.txt`, one per line, with a description:
 
 ```text
 sim/operation/pause_toggle                         Toggle simulation paused state.
 ```
 
-**A command has three phases**, like a button:
+**A command has three [phases](./Glossary.md#command-phase)**, like a button:
 
 | Phase | When |
 | --- | --- |
-| `CommandPhase::Begin` | The command starts: the key or button goes down. |
+| `CommandPhase::Begin` | The command starts, when the key or button goes down. |
 | `CommandPhase::Continue` | It's still held down. X-Plane sends this again and again until the key is released. |
-| `CommandPhase::End` | It ends: the key or button comes up. |
+| `CommandPhase::End` | It ends, when the key or button comes up. |
 
 A quick press still gets `Begin` and `End`, and may get no `Continue` at all.
 
-## The code
+## The Code
 
 This plugin creates a command, `example/commands/count`, that counts its presses and logs how long each one was held. It also counts uses of X-Plane's pause command, without changing what it does:
 
@@ -131,9 +131,9 @@ impl Plugin for CommandsPlugin {
 }
 ```
 
-To try it, assign `example/commands/count` to a key in X-Plane's keyboard settings: search for `example/commands`, and you'll see the description, "Count presses (book example)". Press the key, and [`Log.txt`](./Glossary.md#logtxt) gets a line like `commands: press 1 released after 12 Continue calls`. Pause and unpause the simulator, and it logs `commands: pause command used (1 so far)`.
+To try it, assign `example/commands/count` to a key in X-Plane's keyboard settings. Search for `example/commands`, and you'll see the description, "Count presses (book example)". Press the key, and [`Log.txt`](./Glossary.md#logtxt) gets a line like `commands: press 1 released after 12 Continue calls`. Pause and unpause the simulator, and it logs `commands: pause command used (1 so far)`.
 
-## Creating a command
+## Creating a Command
 
 ```rust,ignore
 match Command::create(COUNT_COMMAND, "Count presses (book example)") {
@@ -143,15 +143,15 @@ match Command::create(COUNT_COMMAND, "Count presses (book example)") {
 
 `Command::create` takes the command's name and a description. X-Plane shows the description wherever the user can assign commands, such as the keyboard and joystick settings. It returns a `Result`, and fails with a `CommandCreateError` if a string contains a NUL byte, or if X-Plane refuses.
 
-**The name:** as with datarefs, start it with something that's yours, never `sim/`.
+**Start the name with something that's yours.** As with datarefs, never start it with `sim/`.
 
 **If the command already exists**, `create` returns it rather than failing. So two plugins that create the same command share it.
 
 **A command isn't owned by the plugin that created it.** It stays after the plugin is unloaded, because other plugins may be using it. What a plugin owns is its *[handlers](./Glossary.md#handler)*.
 
-Once it exists, the user can assign it to a key or a joystick button, an aircraft's cockpit can run it when a switch is clicked, and other plugins can find it and run it.
+Once it exists, the user can assign it to a key or a joystick button. An aircraft's cockpit can run it when a switch is clicked, and other plugins can find it and run it.
 
-## Finding a command
+## Finding a Command
 
 ```rust,ignore
 match Command::find(PAUSE_COMMAND) {
@@ -163,25 +163,27 @@ match Command::find(PAUSE_COMMAND) {
 
 A `Command` is only a reference to the command. Dropping it changes nothing in X-Plane, and you can `clone` it.
 
-## Handling a command
+## Handling a Command
 
 ```rust,ignore
 self.count_handler = Some(command.register_plugin_handler::<Self>(true, Self::on_count));
 ```
 
-A **handler** is a callback that X-Plane runs when the command runs: once for each [phase](./Glossary.md#command-phase). `register_plugin_handler` takes two arguments:
+A handler is a callback that X-Plane runs when the command runs, once for each phase. `register_plugin_handler` takes two arguments:
 
-1. **`before_xplane`:** `true` to run before X-Plane's own handling of the command, `false` to run after it. It matters for X-Plane's commands, and for commands other plugins also handle.
-2. **The handler:** here, a method of the plugin struct.
+1. **`before_xplane`**, `true` to run before X-Plane's own handling of the command, or `false` to run after it. It matters for X-Plane's commands, and for commands other plugins also handle.
+2. **The handler**, here a method of the plugin struct.
 
-It returns a `CommandHandler`. **Keep it:** the handler stays registered for as long as the `CommandHandler` exists, and dropping it unregisters the handler. So it's a field of the plugin struct, like the flight loop.
+It returns a `CommandHandler`.
+
+**Keep the `CommandHandler`.** The handler stays registered for as long as the `CommandHandler` exists, and dropping it unregisters the handler. So it's a field of the plugin struct, like the flight loop.
 
 The handler gets the phase, and returns a `CommandHandlerResult`:
 
-- **`CommandHandlerResult::Continue`:** let the command go on to the other handlers and X-Plane. Return this unless you mean to stop it.
-- **`CommandHandlerResult::Consume`:** stop it here. A handler registered *before* X-Plane that returns `Consume` stops X-Plane from doing what the command normally does. That's how a plugin replaces one of X-Plane's commands with its own behaviour.
+- **`CommandHandlerResult::Continue`** lets the command go on to the other handlers and X-Plane. Return this unless you mean to stop it.
+- **`CommandHandlerResult::Consume`** stops it here. A handler registered *before* X-Plane that returns `Consume` stops X-Plane from doing what the command normally does. That's how a plugin replaces one of X-Plane's commands with its own behavior.
 
-**Which phase to act on.** For a switch or a toggle, act once per press: on `Begin` (as soon as it's pressed) or on `End` (when it's released), but not both. If you act on `Continue`, holding the key down acts again and again. `ex5_three_position_switch` acts on `End`. For something that should last as long as the key is held, like a brake, start it on `Begin` and stop it on `End`.
+**For a switch or a toggle, act once per press.** Act on `Begin` (as soon as it's pressed) or on `End` (when it's released), but not both. If you act on `Continue`, holding the key down acts again and again. `ex5_three_position_switch` acts on `End`. For something that should last as long as the key is held, like a brake, start it on `Begin` and stop it on `End`.
 
 There are three ways to register a handler, like the three ways to create a flight loop:
 
@@ -193,7 +195,7 @@ There are three ways to register a handler, like the three ways to create a flig
 
 A [panic](./Glossary.md#panic) in a handler is caught and logged, and the command is passed on, as if the handler returned `Continue`.
 
-## Running a command
+## Running a Command
 
 A plugin runs a command the same way a key does:
 
@@ -220,15 +222,15 @@ if let Some(brakes) = &self.brakes {
 
 **Every `begin` needs an `end`**, or X-Plane treats the command as still held down. And don't call `end` on a command your plugin didn't `begin`.
 
-Running a command is synchronous: every handler for it, in every plugin, runs before `once`, `begin` or `end` returns.
+Running a command is synchronous. Every handler for it, in every plugin, runs before `once`, `begin` or `end` returns.
 
-## When your own handler doesn't run
+## When Your Own Handler Doesn't Run
 
 There's one case to know about. Say your plugin handles `example/commands/count` with `register_plugin_handler`, and your flight loop (made with `create_plugin_fn`) runs that same command with `once()`:
 
 1. X-Plane calls the flight loop. `create_plugin_fn` gives it the plugin struct as `&mut self`.
 2. The flight loop calls `once()`. X-Plane runs the command's handlers straight away, before `once()` returns.
-3. Your handler needs the plugin struct too. But the flight loop still has it, and Rust can't hand out two `&mut` to the same struct. So [`with_state`](./Glossary.md#with_state) gives the handler `StateError::Busy` (see [How the callback reaches the plugin struct](./3_Flight_Loops.md#how-the-callback-reaches-the-plugin-struct)).
+3. Your handler needs the plugin struct too. But the flight loop still has it, and Rust can't hand out two `&mut` to the same struct. So [`with_state`](./Glossary.md#with_state) gives the handler `StateError::Busy` (see [How the Callback Reaches the Plugin Struct](./3_Flight_Loops.md#how-the-callback-reaches-the-plugin-struct)).
 4. `register_plugin_handler` logs that, and passes the command on **without running your handler**.
 
 The same happens with any callback that has the plugin struct, such as a menu handler, or another command handler. Ways around it:
@@ -236,7 +238,7 @@ The same happens with any callback that has the plugin struct, such as a menu ha
 - **Don't run your own command to do your own work.** Call the method that does the work directly. Run the command only for *other* plugins' and X-Plane's commands.
 - **Use a handler that doesn't need the plugin struct**, `register_handler` or `register_handler_fn`.
 
-**A handler that runs its own command** (say, `once()` on the command it handles) is called again by X-Plane while it's still running. Those inner calls don't reach your handler, with any of the `register_*` functions: xplm-oxide logs each one and passes the command on (`Continue`).
+**A handler that runs its own command** (say, `once()` on the command it handles) is called again by X-Plane while it's still running. With any of the `register_*` functions, those inner calls don't reach your handler. `xplm-oxide` logs each one and passes the command on (`Continue`).
 
 ## Stopping
 
@@ -247,4 +249,4 @@ fn plugin_stop(&mut self) {
 }
 ```
 
-Dropping the `CommandHandler`s unregisters the handlers. The command itself stays, as above, but nothing in this plugin handles it any more.
+Dropping the `CommandHandler`s unregisters the handlers. The command itself stays, as above, but nothing in this plugin handles it anymore.

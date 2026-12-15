@@ -1,10 +1,10 @@
 # Flight Loops
 
-A plugin often has work to do while the simulator runs: read a value every second, update something every frame. X-Plane runs that kind of work in a **flight loop**: a [callback](./Glossary.md#callback) that X-Plane calls during its frame, on a schedule you choose.
+A plugin often has work to do while the simulator runs, such as reading a value every second or updating something every frame. X-Plane runs that kind of work in a [flight loop](./Glossary.md#flight-loop), a [callback](./Glossary.md#callback) that X-Plane calls during its frame, on a schedule you choose.
 
 This chapter adds a flight loop to the [barebones plugin](./2_Barebones.md). It's also where the [plugin struct](./Glossary.md#plugin-struct) gets its first fields, and where a callback first reaches the plugin struct. The library's matching example is [`ex2_flight_loop`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex2_flight_loop.rs).
 
-## The code
+## The Code
 
 This plugin runs a flight loop once a second, counts the calls in a field of the plugin struct, and logs every tenth one:
 
@@ -84,9 +84,9 @@ impl Plugin for FlightLoopPlugin {
 }
 ```
 
-Build and install it as in [Build and install](./2_Barebones.md#build-and-install). After about ten seconds in a flight, [`Log.txt`](./Glossary.md#logtxt) has a line like `flight_loop: call 10, 1.01 s since the last one`.
+Build and install it as in [Build and Install](./2_Barebones.md#build-and-install). After about ten seconds in a flight, [`Log.txt`](./Glossary.md#logtxt) has a line like `flight_loop: call 10, 1.01 s since the last one`.
 
-## The plugin struct's fields
+## The Plugin Struct's Fields
 
 ```rust,ignore
 pub struct FlightLoopPlugin {
@@ -97,10 +97,10 @@ pub struct FlightLoopPlugin {
 
 The struct now keeps two things while the plugin runs:
 
-- **`flight_loop`**, the [handle](./Glossary.md#handle) X-Plane gave us for the flight loop. The flight loop exists for as long as the handle does: dropping it destroys the flight loop. So the handle has to be kept somewhere that lives as long as the plugin, and the plugin struct is that place. It's an `Option` because the flight loop is created in `plugin_start`, after the struct is built.
+- **`flight_loop`**, the [handle](./Glossary.md#handle) X-Plane gave us for the flight loop. The flight loop exists for as long as the handle does. Dropping the handle destroys the flight loop. So the handle has to be kept somewhere that lives as long as the plugin, and the plugin struct is that place. It's an `Option` because the flight loop is created in `plugin_start`, after the struct is built.
 - **`calls`**, ordinary data that the callback updates.
 
-## Building the struct with `new`
+## Building the Struct with `new`
 
 ```rust,ignore
 #[xplm_plugin(
@@ -109,13 +109,13 @@ The struct now keeps two things while the plugin runs:
 )]
 ```
 
-The barebones plugin was built with `Default::default()`. This one names a function instead, with the [attribute](./Glossary.md#attribute)'s `new` argument. xplm-oxide calls it when X-Plane loads the plugin, just before `plugin_start`.
+The barebones plugin was built with `Default::default()`. This one names a function instead, with the [attribute](./Glossary.md#attribute)'s `new` argument. `xplm-oxide` calls it when X-Plane loads the plugin, right before `plugin_start`.
 
 Here `#[derive(Default)]` would build the same struct. `new` is for when the starting values aren't the defaults, or when you want to see them written out. It must take no arguments and return the struct.
 
 Keep `new` to plain starting values, and create flight loops, find [datarefs](./Glossary.md#dataref) and so on in `plugin_start`. Those can fail, and `plugin_start` is where the plugin is running and can log what went wrong and carry on.
 
-## Creating the flight loop
+## Creating the Flight Loop
 
 ```rust,ignore
 match FlightLoop::create_plugin_fn::<Self>(
@@ -132,14 +132,16 @@ match FlightLoop::create_plugin_fn::<Self>(
 
 `FlightLoop::create_plugin_fn` takes two arguments:
 
-1. **The phase:** when in X-Plane's frame the callback runs.
-   - `FlightLoopPhase::BeforeFlightModel`: before X-Plane works out the physics for this frame. Some [SDK](./Glossary.md#sdk) calls must be made here. For example, the weather API only works from a before-flight-model flight loop (see `ex16_weather`).
-   - `FlightLoopPhase::AfterFlightModel`: after the physics. Use it to read the results, or to adjust them by writing datarefs. The SDK warns against creating things or initialising in this phase.
-2. **The callback:** here, `Self::on_flight_loop`, a method of the plugin struct.
+1. **The phase**, when in X-Plane's frame the callback runs.
+   - `FlightLoopPhase::BeforeFlightModel` runs before X-Plane works out the physics for this frame. Some [SDK](./Glossary.md#sdk) calls must be made here. For example, the weather API works only from a before-flight-model flight loop (see `ex16_weather`).
+   - `FlightLoopPhase::AfterFlightModel` runs after the physics. Use it to read the results, or to adjust them by writing datarefs. The SDK warns against creating things or initializing in this phase.
+2. **The callback**, here `Self::on_flight_loop`, a method of the plugin struct.
 
-It returns a `Result`, because X-Plane can refuse to create the flight loop. **Handle the error; don't `unwrap` it.** A [panic](./Glossary.md#panic) in `plugin_start` doesn't crash X-Plane (xplm-oxide catches it), but the plugin doesn't start at all. Logging the error and carrying on leaves the rest of the plugin working.
+It returns a `Result`, because X-Plane can refuse to create the flight loop.
 
-## Scheduling it
+**Handle the error instead of unwrapping it.** A [panic](./Glossary.md#panic) in `plugin_start` doesn't crash X-Plane (`xplm-oxide` catches it), but the plugin doesn't start at all. Logging the error and carrying on leaves the rest of the plugin working.
+
+## Scheduling It
 
 A new flight loop doesn't run until you schedule it. `FlightLoop` has these methods:
 
@@ -148,14 +150,14 @@ A new flight loop doesn't run until you schedule it. `FlightLoop` has these meth
 | `schedule_seconds(seconds, relative_to_now)` | After `seconds` seconds. |
 | `schedule_loops(loops, relative_to_now)` | After `loops` flight loops (frames). |
 | `schedule_every_frame()` | At the next flight loop. |
-| `schedule(interval, relative_to_now)` | X-Plane's raw form: a positive `interval` is seconds, a negative one is flight loops. |
+| `schedule(interval, relative_to_now)` | X-Plane's raw form. A positive `interval` is seconds, a negative one is flight loops. |
 | `deactivate()` | Not until it's scheduled again. The flight loop still exists. |
 
 `relative_to_now` says what the time counts from. With `true`, it counts from now. With `false`, it counts from the last time the callback ran (or from when it was created, if it hasn't run yet). Use `true` unless you have a reason not to.
 
 Scheduling with `0` seconds or `0` loops deactivates the flight loop.
 
-## The callback
+## The Callback
 
 ```rust,ignore
 fn on_flight_loop(
@@ -184,16 +186,16 @@ The SDK itself says these aren't very useful for timing. For simulator time, rea
 | Return | The next call |
 | --- | --- |
 | A positive number | After that many seconds. |
-| A negative number | After that many flight loops: `-1.0` is the next frame. |
+| A negative number | After that many flight loops. `-1.0` is the next frame. |
 | `0.0` | None. The flight loop is deactivated until you schedule it again. |
 
 X-Plane calls a timed callback at the first frame after the time is up, never before. So a callback returning `1.0` runs a little more than a second apart (`1.01 s` in the log line above).
 
-**Run as rarely as you can.** Every callback costs frame time, even one that does nothing. If a value only needs checking once a second, don't check it every frame. Return `0.0` when the callback has nothing to do, and schedule it again when it does.
+**Run as rarely as you can.** Every callback costs frame time, even one that does nothing. If a value needs checking only once a second, don't check it every frame. Return `0.0` when the callback has nothing to do, and schedule it again when it does.
 
-**A panic in a callback** is caught and logged, and the flight loop is deactivated, as if it returned `0.0`.
+**A panic in a callback deactivates the flight loop.** The panic is caught and logged, and the flight loop stops as if the callback returned `0.0`.
 
-## How the callback reaches the plugin struct
+## How the Callback Reaches the Plugin Struct
 
 X-Plane calls the callback, not your code, so how does it get `&mut self`? `#[xplm_plugin]` keeps the plugin struct in storage of its own, and `create_plugin_fn` looks it up each time X-Plane calls the flight loop. It does that with [`with_state`](./Glossary.md#with_state), which the attribute adds to your struct:
 
@@ -203,12 +205,12 @@ let result = FlightLoopPlugin::with_state(|plugin| plugin.calls);
 
 `with_state` runs the [closure](./Glossary.md#closure) with `&mut` the plugin struct, and returns a `Result`. It fails in two cases (a `StateError`):
 
-- **`StateError::Busy`:** the plugin struct is already in use further up the call stack. This happens when your code calls X-Plane, and X-Plane calls one of your callbacks before returning. For example, plugin code inside `with_state` calls `Command::once` on a [command](./Glossary.md#command) that the same plugin handles: X-Plane runs the [handler](./Glossary.md#handler) before `once` returns. Rust can't give out a second `&mut` to the same struct, so the inner callback gets `Busy` instead of the struct.
-- **`StateError::NotLoaded`:** the plugin struct doesn't exist (before `plugin_start`, after `plugin_stop`).
+- **`StateError::Busy`** means the plugin struct is already in use further up the call stack. This happens when your code calls X-Plane, and X-Plane calls one of your callbacks before returning. For example, plugin code inside `with_state` calls `Command::once` on a [command](./Glossary.md#command) that the same plugin handles. X-Plane runs the [handler](./Glossary.md#handler) before `once` returns. Rust can't give out a second `&mut` to the same struct, so the inner callback gets `Busy` instead of the struct.
+- **`StateError::NotLoaded`** means the plugin struct doesn't exist (before `plugin_start`, or after `plugin_stop`).
 
-`create_plugin_fn` handles both for you. If the struct is busy, it logs that and tries again next frame (it returns `-1.0`). If the plugin isn't loaded, it deactivates the flight loop (returns `0.0`). xplm-oxide's other `*_plugin_fn` helpers also handle both cases for you, in the way that suits their callback. When you call `with_state` yourself, you handle the `Result`.
+`create_plugin_fn` handles both for you. If the struct is busy, it logs that and tries again next frame (it returns `-1.0`). If the plugin isn't loaded, it deactivates the flight loop (returns `0.0`). `xplm-oxide`'s other `*_plugin_fn` helpers also handle both cases for you, in the way that suits their callback. When you call `with_state` yourself, you handle the `Result`.
 
-## Other ways to create a flight loop
+## Other Ways to Create a Flight Loop
 
 `create_plugin_fn` is the one to use when the callback needs the plugin struct. There are two others:
 
@@ -231,7 +233,7 @@ let flight_loop = FlightLoop::create(FlightLoopPhase::AfterFlightModel, move |_,
 
 All three return the same `Result<FlightLoop, FlightLoopCreateError>`, and the flight loop is scheduled, kept and dropped the same way.
 
-## Stopping it
+## Stopping It
 
 ```rust,ignore
 fn plugin_stop(&mut self) {
@@ -239,8 +241,8 @@ fn plugin_stop(&mut self) {
 }
 ```
 
-Setting the field to `None` drops the handle, which destroys the flight loop. This line isn't strictly needed: xplm-oxide drops the whole plugin struct after `plugin_stop`, and the handle with it. It's there to make the clean-up easy to see.
+Setting the field to `None` drops the handle, which destroys the flight loop. This line isn't strictly needed. `xplm-oxide` drops the whole plugin struct after `plugin_stop`, and the handle with it. The line makes the cleanup easy to see.
 
 To stop a flight loop for a while without destroying it, call `deactivate()`, or return `0.0` from the callback.
 
-**To stop it from inside its own callback, return `0.0`** rather than dropping the handle (`self.flight_loop = None`). Dropping it there is safe: X-Plane destroys the flight loop, but the callback is still running, so xplm-oxide can't free it. It's leaked instead, and a line goes to `Log.txt`. The same goes for a `CommandHandler` or a `Menu` dropped inside its own handler.
+**To stop it from inside its own callback, return `0.0`** rather than dropping the handle (`self.flight_loop = None`). Dropping it there is safe. X-Plane destroys the flight loop, but the callback is still running, so `xplm-oxide` can't free it. It's leaked instead, and a line goes to `Log.txt`. The same goes for a `CommandHandler` or a `Menu` dropped inside its own handler.
