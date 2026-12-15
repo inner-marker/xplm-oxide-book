@@ -154,3 +154,15 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch14_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch15_counter_writer"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch15_counter_watcher"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch15_fragments"
+crate-type = ["cdylib"]

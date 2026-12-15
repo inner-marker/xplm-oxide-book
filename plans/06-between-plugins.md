@@ -35,7 +35,7 @@ Like `ex20_closure_datarefs`, smaller. Watch and edit them with DataRefTool.
 **Samples (decision 1):** two plugins that share the int `example/shared/counter`. Like `ex14_shared_data`, split in two.
 
 - **`ch15_counter_writer`:** shares the counter without a callback. A Plugins menu item, **Increment the shared counter**, adds 1.
-- **`ch15_counter_watcher`:** shares the same counter with a change callback (`share_with_callback`) that logs the new value. It writes nothing, so its callback never finds its own plugin busy.
+- **`ch15_counter_watcher`:** shares the same counter with a change callback (`share_plugin_fn`) that logs the new value. It writes nothing, so its callback never finds its own plugin busy.
 
 Installed together, each click in the writer's menu shows up in `Log.txt` from the watcher. Either can be loaded first: whichever shares the name first makes X-Plane create it.
 
@@ -72,5 +72,5 @@ To list in the summary, for xplm-oxide:
 
 - [x] Plan approved (2026-12-14)
 - [x] 14 Datarefs Backed by Closures, and the "Between Plugins" part heading (2026-12-14): `ch14_published_datarefs`, `ch14_fragments`; glossary: Rc and Cell; chapter 4's forward reference now links here. `airspeed_kt` is float and double, not int and float as planned: rounding a float to an int needs `as`, which the sample rules forbid. The read count while DataRefTool watches isn't given (not measured)
-- [ ] 15 Shared Data
+- [x] 15 Shared Data (2026-12-14): `ch15_counter_writer`, `ch15_counter_watcher`, `ch15_fragments`. The watcher uses `share_plugin_fn`, not `share_with_callback` as planned: it never writes the counter, so its plugin struct is always free, and the chapter can show why the writer couldn't do the same (`share_with_callback` is a fragment). Not run in-sim
 - [ ] 16 Other Plugins

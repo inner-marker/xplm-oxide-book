@@ -25,6 +25,7 @@
 # Between Plugins
 
 - [Datarefs Backed by Closures](./14_Datarefs_Backed_by_Closures.md)
+- [Shared Data](./15_Shared_Data.md)
 
 # Additional Topics
 
