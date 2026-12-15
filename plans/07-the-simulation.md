@@ -97,13 +97,15 @@ Plan 02 had Sound at XPLM 4.2. The header has it at 4.0 (`#if defined(XPLM400)`)
 3. `NavRefCriteria`'s `latitude` and `longitude` (and `set_fms_*_latlon`) take `f32`, while the position datarefs are `f64`: every nearest-navaid search needs an `as` conversion.
 4. `load_fms_flight_plan` returns `Ok` when X-Plane refuses the text (an empty plan's saved text, for one); its docs don't say so.
 5. `NavaidInfo::height`'s unit and `heading`'s reference (true or magnetic) are still unverified (the docs say so).
+6. `flight.rs`'s docs give the Cessna's path as `Aircraft/Laminar Research/Cessna 172SP/Cessna_172SP.acf`; the library's in-sim notes (plan 25) name the folder `Cessna 172 SP`. One of them is wrong.
+7. No helper gives the user's aircraft as an `AircraftSpec` (its path relative to the X-Plane folder, with `/` separators): `ex15` and this book each write `this_aircraft` and `slash_separated` themselves.
 
 ## Progress
 
 - [x] Plan approved (2026-12-14)
 - [x] 17 Camera, and the "The Simulation" part heading (2026-12-14): `ch17_camera` starts from the current view (`read_camera_position`), not beside the aircraft: `CameraPosition` holds `f32`s and `world_to_local_coordinates` gives `f64`s, and narrowing needs `as` (user's decision). The aircraft-relative placement is a fragment with one `#[expect(clippy::as_conversions)]` helper, explained. Glossary: Local coordinates. Not run in-sim
 - [x] 18 Navigation (2026-12-14): `ch18_navigation` (searches from its first flight loop; `to_f32` helper with `#[expect]`, as `NavRefCriteria` takes `f32` degrees), `ch18_fragments` (by ident with a `uom` frequency, walking the database, editing, saving and loading flight plans, the GPS destination). `checks/Cargo.toml` now depends on `uom = "0.38"` (xplm-oxide's version) for the frequency units. Flight plan notes (asynchronous loading, empty plans can't be loaded back) come from the test bench. Not run in-sim
-- [ ] 19 Aircraft and Flights
+- [x] 19 Aircraft and Flights (2026-12-14): `ch19_aircraft` (log, new flight at KSEA 16L, make it night; X-Plane's messages logged after the handler), `ch19_fragments` (moving and changing the aircraft, an air start with time, real weather and a failure, `to_json`, raw JSON, AI aircraft and `ReleasePlanes`). `FlightUpdate` and `Flight` are `#[non_exhaustive]`, so the sample sets fields on the default. Cessna folder name: `Cessna 172 SP`, from the library's in-sim notes (plan 25). Not run in-sim
 - [ ] 20 Weather
 - [ ] 21 Sound
 - [ ] 22 Map
