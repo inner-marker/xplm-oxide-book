@@ -1,6 +1,6 @@
 # 07: The Simulation chapters (17 to 23)
 
-**Status:** approved 2026-12-14; in progress.
+**Status:** done 2026-12-14 (approved 2026-12-14).
 
 The Simulation group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 17 Camera, 18 Navigation, 19 Aircraft and Flights, 20 Weather, 21 Sound, 22 Map and 23 3D Objects. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "The Simulation" part heading to `SUMMARY.md`, after Between Plugins and before Additional Topics.
 
@@ -109,4 +109,4 @@ Plan 02 had Sound at XPLM 4.2. The header has it at 4.0 (`#if defined(XPLM400)`)
 - [x] 20 Weather (2026-12-14): `ch20_weather` (log the weather and the nearest METAR, add and erase a storm at the aircraft; menu items set `pending`, a before-flight-model flight loop does the work), `ch20_fragments` (fog at an airport and clearing it, cloud and temperature layers). Says setting is experimental, and links SDK discrepancy 14. Not run in-sim
 - [x] 21 Sound (2026-12-14): `ch21_sound` (a triangle-wave tone made with integer arithmetic, so no `as`; Beep on the UI bus with `play_then`, a looping 3-D tone at the aircraft with a fade distance, Stop), `ch21_fragments` (a WAV from `plugin_folder()/assets/`, volume, pitch and cone, `make_2d` and `Finished`, dropping finished handles). Links the appendix's Assets section. Not run in-sim
 - [x] 22 Map (2026-12-14): `ch22_map` (a markings layer with a checkbox, kept in the map window with `keep_in`, labelling the aircraft with its altitude; the label closure owns its datarefs), `ch22_fragments` (an icon sheet from `plugin_folder()/assets/` through `xplane_relative_path`, an arrow turned with `north_heading`, layers in both maps, `MapLayer::create` when the map exists, `on_map_created`, `on_prepare_cache`, `scale_meter`). Map y up from plan 17's in-sim run; discrepancy 8 linked. Not run in-sim
-- [ ] 23 3D Objects
+- [x] 23 3D Objects (2026-12-14): `ch23_objects` (five of X-Plane's ramp cones, `ramp_pylon.obj`, placed from the menu handler on the ground ahead, with a terrain probe, `set_position_double` and `set_auto_shift`; heading logged true and magnetic), `ch23_fragments` (an OBJ from `plugin_folder()/assets/` through `xplane_relative_path`, a library chock with `lookup_objects`, `load_object_async` with `with_state`, a custom dataref registered before loading and two instances with their own values, wingtip cones with `Instance::builder` in aircraft space, world/local round trip, magnetic variation). Glossary: Instance, Object. Chapter 13's "to come" now links here. Not run in-sim

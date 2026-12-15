@@ -495,7 +495,7 @@ fn bind_to_object(device: &mut AvionicsDevice) {
 - `bind_object(object)` takes the loaded object, and shows the device on the triangles marked with its ID. The device owns the object from then on: `unbind_object(index)` gives it back, and dropping the device unloads it.
 - On failure, the object comes back in the error (`err.object`), with `err.error` saying why: `NoMatchingScreen` if the OBJ has no screen with the device's ID, or `AlreadyBound`.
 - **For clicks on the object to reach the device,** the OBJ also needs an `ATTR_manip_device` manipulator over the screen. The cursor over it comes from `on_screen_cursor`; the one the OBJ names isn't shown.
-- To see the object, draw it with an instance (the 3D Objects chapter, to come).
+- To see the object, draw it with an [instance](./23_3D_Objects.md#instances).
 
 `ex22_avionics` does all of this, with its own [`screen.obj`](https://github.com/inner-marker/xplm-oxide/tree/master/examples/ex22_avionics_assets), which shows how to write the two attributes.
 

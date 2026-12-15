@@ -6,7 +6,7 @@ The section "Doing slow work on another thread" in chapter 7 grows into a chapte
 
 ## Decisions (2026-12-14)
 
-1. **Placement:** a new part, "Additional Topics", after The Simulation and before the Glossary. The chapter is `24_Background_Threads.md`, so the chapters planned in [plan 02](../02-cover-the-rest-of-the-crate.md) keep their numbers (10 to 23). Until those exist, `SUMMARY.md` shows Additional Topics straight after Core.
+1. **Placement:** a new part, "Additional Topics", after The Simulation and before the Glossary. The chapter is `24_Background_Threads.md`, so the chapters planned in [plan 02](02-cover-the-rest-of-the-crate.md) keep their numbers (10 to 23). Until those exist, `SUMMARY.md` shows Additional Topics straight after Core.
 2. **Chapter 7** keeps a short pointer: the SDK is main-thread only, slow work goes on a thread, and a link to the new chapter.
 3. **Walk-through:** search X-Plane's airport file, `apt.dat`, for an airport's name, using only `std`.
 

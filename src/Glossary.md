@@ -56,6 +56,10 @@ A key combination that runs a plugin's [closure](#closure) whatever window has t
 
 Inside the running simulator. Something "checked in-sim" was tried in X-Plane itself, not only compiled.
 
+### Instance
+
+One copy of a loaded [object](#object), shown at one place in the 3D world. One object can have many instances, each placed, and animated, on its own. See [3D Objects](./23_3D_Objects.md#instances).
+
 ### Key sniffer
 
 A [callback](#callback) that sees key presses before X-Plane acts on them, and can pass each one on or stop it. See [Windows](./9_Windows.md#key-sniffers).
@@ -83,6 +87,10 @@ A notice X-Plane or another plugin sends a plugin, such as "an aircraft was load
 ### Native paths
 
 File paths in the operating system's own form, e.g. `/Users/pilot/X-Plane 12/` on macOS. Without them, X-Plane gives macOS plugins old-style `Macintosh HD:Users:pilot:X-Plane 12:` paths, which Rust's `std::fs` can't use. [`#[xplm_plugin]`](#attribute) turns native paths on.
+
+### Object
+
+A 3D model in X-Plane's OBJ file format: a cone, a sign, a hangar. A plugin loads one with `load_object` and shows it with [instances](#instance). See [3D Objects](./23_3D_Objects.md#loading-an-object).
 
 ### Orphaned dataref
 

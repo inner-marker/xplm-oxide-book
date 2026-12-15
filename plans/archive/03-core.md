@@ -2,7 +2,7 @@
 
 **Status:** done (2026-12-14).
 
-The Core group of [plan 02](../02-cover-the-rest-of-the-crate.md): chapters 7 to 10, and the appendix "Building, Installing and Shipping". Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Core" part heading to `SUMMARY.md`.
+The Core group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 7 to 10, and the appendix "Building, Installing and Shipping". Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Core" part heading to `SUMMARY.md`.
 
 Each chapter follows chapters 2 to 6: a whole plugin first (a copy of `checks/examples/chN_*.rs`), then a section per part of it, then the rest of the API in tables and short fragments (checked in `checks/examples/chN_fragments.rs`). Glossary links at first use; new terms are added to the glossary in the same step.
 

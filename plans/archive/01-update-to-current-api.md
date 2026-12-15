@@ -1,6 +1,6 @@
 # 01: Bring the book up to date with xplm-oxide
 
-**Status:** approved 2026-12-14; Phase A done 2026-12-14; Phase B next.
+**Status:** done 2026-12-14 (approved 2026-12-14): Phase A, then Phase B (plan 02).
 
 The library's TODO item "Update and extend the XPLM Oxide Book" (`../xplm-oxide/docs/TODO.md`) asks for this plan, written after a look at what the book already has.
 
@@ -57,4 +57,4 @@ The "Before saying a task is done" list in AGENTS.md.
   - [x] 5 Commands (2026-12-14): sample is `checks/examples/ch5_commands.rs`, fragments in `ch5_fragments.rs`; covers the re-entrant `Busy` case
   - [x] 6 Utilities (2026-12-14): sample is `checks/examples/ch6_utilities.rs`, fragments in `ch6_fragments.rs`; adds `plugin_folder`, `xplane_relative_path`, `require_sdk_version`
   - [x] 1 Introduction (2026-12-14): who it's for, what xplm-oxide covers and leaves out, requirements, the chapters, the glossary, how samples are checked
-- [ ] B: planned in [02-cover-the-rest-of-the-crate.md](02-cover-the-rest-of-the-crate.md)
+- [x] B (2026-12-14): planned in [02-cover-the-rest-of-the-crate.md](02-cover-the-rest-of-the-crate.md)

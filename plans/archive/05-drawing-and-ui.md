@@ -2,7 +2,7 @@
 
 **Status:** approved 2026-12-14; done 2026-12-14.
 
-The Drawing and UI group of [plan 02](../02-cover-the-rest-of-the-crate.md): chapters 11 Panel Graphics, 12 Widgets and 13 Avionics Devices. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Drawing and UI" part heading to `SUMMARY.md`, after Core and before Additional Topics.
+The Drawing and UI group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 11 Panel Graphics, 12 Widgets and 13 Avionics Devices. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Drawing and UI" part heading to `SUMMARY.md`, after Core and before Additional Topics.
 
 Each chapter follows chapters 7 to 10: a whole plugin first (a copy of `checks/examples/chN_*.rs`), then a section per part of it, then the rest of the API in tables and short fragments (checked in `checks/examples/chN_fragments.rs`). Glossary links at first use; new terms are added to the glossary in the same step.
 

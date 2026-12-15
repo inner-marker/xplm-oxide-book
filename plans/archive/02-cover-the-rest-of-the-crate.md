@@ -1,6 +1,6 @@
 # 02: Cover the rest of xplm-oxide
 
-**Status:** approved 2026-12-14; Core (plan 03), Drawing and UI (plan 05) and Between Plugins (plan 06) done; The Simulation (plan 07) next.
+**Status:** done 2026-12-14 (approved 2026-12-14): Core (plan 03), Drawing and UI (plan 05), Between Plugins (plan 06) and The Simulation (plan 07).
 
 Phase B of [plan 01](01-update-to-current-api.md): chapters for everything in xplm-oxide that chapters 1 to 6 don't cover. Plan 01 decided the groups and their order (decision 2). This plan proposes the chapters, what each one covers, and how they're written.
 
@@ -94,8 +94,8 @@ Numbering continues from chapter 6 (chapters 7 to 23), in plan 01's group order.
 
 - [x] Decisions 1 to 4
 - [x] "Getting Started" part heading (2026-12-14)
-- [x] Core ([plan 03](archive/03-core.md)), with the appendix (2026-12-14)
-- [x] Drawing and UI ([plan 05](archive/05-drawing-and-ui.md), 2026-12-14)
-- [x] Between plugins ([plan 06](archive/06-between-plugins.md), 2026-12-14)
-- [ ] The simulation (plan 07)
-- [x] "Additional Topics" part: Background Threads ([plan 04](archive/04-background-threads.md), 2026-12-14)
+- [x] Core ([plan 03](03-core.md)), with the appendix (2026-12-14)
+- [x] Drawing and UI ([plan 05](05-drawing-and-ui.md), 2026-12-14)
+- [x] Between plugins ([plan 06](06-between-plugins.md), 2026-12-14)
+- [x] The simulation ([plan 07](07-the-simulation.md), 2026-12-14)
+- [x] "Additional Topics" part: Background Threads ([plan 04](04-background-threads.md), 2026-12-14)
