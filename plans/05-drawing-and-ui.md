@@ -77,5 +77,5 @@ To list in the summary, for xplm-oxide:
 
 - [x] Plan approved (2026-12-14)
 - [x] 11 Panel Graphics, and the "Drawing and UI" part heading (2026-12-14): `ch11_panel_graphics`, `ch11_fragments`; chapter 9's forward references now link to it. The `Font` question: the chapter follows the `Font` docs (a violation is logged)
-- [ ] 12 Widgets
+- [x] 12 Widgets (2026-12-14): `ch12_widgets` (events through `on_event_plugin_fn`, handler set after the controls are made), `ch12_fragments`; glossary: Widget; chapter 10's forward reference now links here. Whether `on_event_plugin_fn` gets every event the sample needs is reasoned from the source, not tried in-sim
 - [ ] 13 Avionics Devices

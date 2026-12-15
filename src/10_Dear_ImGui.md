@@ -297,4 +297,4 @@ if let Some(window) = &self.window
 | Needs | The `imgui` feature, a C++ compiler, X-Plane 12.4.4 | Nothing extra, any X-Plane 12 |
 | Best for | Tool windows, settings, debugging, lots of controls | A few simple controls, or plugins for X-Plane before 12.4.4 |
 
-Widgets will have their own chapter in the next part of the book.
+[Widgets](./12_Widgets.md) has its own chapter.

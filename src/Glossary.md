@@ -108,6 +108,10 @@ A version of the SDK, written XPLM 4.0, 4.1, … 4.4. Each X-Plane version suppo
 
 A plugin's unique ID, such as `com.example.barebones`. Other plugins find yours by its signature. It's reverse-DNS style: your domain, backwards, then the plugin's name.
 
+### Widget
+
+One of X-Plane's own controls: a window, button, text field, check box, slider and so on, in X-Plane's widget style. Widgets form a tree, with a window at the root. See [Widgets](./12_Widgets.md).
+
 ## Rust terms
 
 These are standard Rust. The [Rust Book](https://doc.rust-lang.org/book/) explains each one at length.

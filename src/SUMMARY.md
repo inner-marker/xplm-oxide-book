@@ -19,6 +19,7 @@
 # Drawing and UI
 
 - [Panel Graphics](./11_Panel_Graphics.md)
+- [Widgets](./12_Widgets.md)
 
 # Additional Topics
 
