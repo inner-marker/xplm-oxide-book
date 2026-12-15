@@ -28,6 +28,10 @@
 - [Shared Data](./15_Shared_Data.md)
 - [Other Plugins](./16_Other_Plugins.md)
 
+# The Simulation
+
+- [Camera](./17_Camera.md)
+
 # Additional Topics
 
 - [Background Threads](./24_Background_Threads.md)

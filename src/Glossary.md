@@ -64,6 +64,10 @@ A [callback](#callback) that sees key presses before X-Plane acts on them, and c
 
 Which window gets the keys. Normally X-Plane has it, and keys run its commands. A plugin window can take it while the user types, and should give it back. See [Windows](./9_Windows.md#the-keyboard).
 
+### Local coordinates
+
+X-Plane's coordinates for the 3D world, in metres from a local origin near the aircraft: +x is east, +y up and +z south. The camera, objects and instances use them. X-Plane moves the origin from time to time as you fly, so convert from latitude, longitude and elevation (`world_to_local_coordinates`) when you need a place, rather than keeping local coordinates for long. See [Camera](./17_Camera.md#placing-the-camera-near-the-aircraft).
+
 ### Log.txt
 
 X-Plane's log file, in the `X-Plane 12` folder. X-Plane and every plugin write to it, so start each of your lines with your plugin's name. It's the first place to look when a plugin doesn't load or doesn't work.
