@@ -1,12 +1,12 @@
 # Other Plugins
 
-X-Plane runs many plugins side by side. This chapter is about the others: finding them, reading what they are, turning them on and off, and sending them [messages](./Glossary.md#message). It also covers the [SDK](./Glossary.md#sdk)'s optional features, and reloading every plugin.
+X-Plane runs many plugins side by side. This chapter shows how to find the other plugins, read what they are, turn them on and off, and send them [messages](./Glossary.md#message). It also covers the [SDK](./Glossary.md#sdk)'s optional features, and reloading every plugin.
 
 Everything here works on any X-Plane 12. The library's examples that use it are [`ex14_shared_data`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex14_shared_data.rs), which takes a message from another plugin, and the test bench ([`ex0_testbench`](https://github.com/inner-marker/xplm-oxide/tree/master/examples/ex0_testbench)), which sends it.
 
 This chapter assumes [Plugin State and Messages](./7_Plugin_State_and_Messages.md), which covers X-Plane's own messages and the busy plugin struct.
 
-## The code
+## The Code
 
 ```rust,no_run
 use std::cell::Cell;
@@ -153,11 +153,11 @@ other: hello number 1 from plugin 3
 other: sent
 ```
 
-The receiver's line comes between the other two: the message is delivered, and `plugin_receive_message` has run, before `send_plugin_message` returns. (Your plugin's number will differ.)
+The receiver's line comes between the other two. The message is delivered, and `plugin_receive_message` has run, before `send_plugin_message` returns. (Your plugin's number will differ.)
 
 ## Plugin IDs
 
-X-Plane gives every loaded plugin a number, its **plugin ID** (`XPLMPluginID`, an `i32`). The functions in this chapter take one. An ID stays the same until the plugin is unloaded: a plugin may get a different ID each time it's loaded, including when the user's aircraft (with its plugins) is reloaded. So find a plugin by its signature when you need it, rather than keeping its number.
+X-Plane gives every loaded plugin a number, its **plugin ID** (`XPLMPluginID`, an `i32`). The functions in this chapter take one. An ID stays the same until the plugin is unloaded. A plugin may get a different ID each time it's loaded, including when the user's aircraft (with its plugins) is reloaded. So find a plugin by its signature when you need it, rather than keeping its number.
 
 | Function | Gives |
 | --- | --- |
@@ -167,13 +167,13 @@ X-Plane gives every loaded plugin a number, its **plugin ID** (`XPLMPluginID`, a
 | `count_plugins()` | How many plugins are loaded, [enabled](./Glossary.md#enabled-and-disabled) or not. |
 | `get_plugin_by_index(index)` | The plugin at `index`, from 0 to `count_plugins() - 1`, in no particular order. |
 
-The `find_*` functions give `XPLM_NO_PLUGIN_ID` when there's no such plugin: check for it, as `send_to_myself` does. `XPLM_PLUGIN_XPLANE` is X-Plane itself: it's the sender of X-Plane's own messages.
+The `find_*` functions give `XPLM_NO_PLUGIN_ID` when there's no such plugin. Check for it, as `send_to_myself` does. `XPLM_PLUGIN_XPLANE` is X-Plane itself, the sender of X-Plane's own messages.
 
-## What a plugin is
+## What a Plugin Is
 
 `get_plugin_info(id)` gives a `PluginInfo`, with the plugin's `name`, `path` (its `.xpl` file), `signature` and `description`. The name, signature and description are what its `#[xplm_plugin]` (or its C code) gave X-Plane.
 
-**Not for yourself during `plugin_start`.** X-Plane only learns a plugin's name, signature and description when its start-up returns, so asking about yourself then fails ([SDK discrepancy 7](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#7-xplmgetplugininfo-for-yourself-during-xpluginstart)). To find your own files then, use `plugin_folder()` (the folder your plugin was installed in; the library checked that it works in `plugin_start`) or `plugin_path(get_plugin_id())` (your `.xpl` file).
+**Don't ask about your own plugin during `plugin_start`.** X-Plane learns a plugin's name, signature and description only when its startup returns, so asking about yourself then fails ([SDK discrepancy 7](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#7-xplmgetplugininfo-for-yourself-during-xpluginstart)). To find your own files then, use `plugin_folder()` (the folder your plugin was installed in) or `plugin_path(get_plugin_id())` (your `.xpl` file). The library checked that `plugin_folder()` works in `plugin_start`.
 
 `get_plugin_info` fails with `PluginError::PluginInfoUnavailable` when X-Plane has no information. `PluginError` can't be formatted with `{err}`, so the sample logs it with `{err:?}`.
 
@@ -191,7 +191,7 @@ fn by_path_and_info() {
 }
 ```
 
-## Enabling and disabling other plugins
+## Enabling and Disabling Other Plugins
 
 ```rust,ignore
 fn enable_and_disable(other: XPLMPluginID) {
@@ -203,14 +203,14 @@ fn enable_and_disable(other: XPLMPluginID) {
 }
 ```
 
-- `disable_plugin(id)` disables a plugin, as the user can in [Plugin Admin](./Glossary.md#plugin-admin). It gives no result: the SDK doesn't say whether it worked.
+- `disable_plugin(id)` disables a plugin, as the user can in [Plugin Admin](./Glossary.md#plugin-admin). It gives no result, because the SDK doesn't say whether it worked.
 - `enable_plugin(id)` enables it again. It fails (with `PluginError::PluginInfoUnavailable`, despite the name) if the plugin refuses, as one can by failing in its own `plugin_enable`.
 
-These change something the user controls, so use them with care: for example, a suite of your own plugins turning a part off.
+These change something the user controls, so use them with care. For example, a suite of your own plugins might turn one part off.
 
 ## Messages
 
-A message is a number, sent to one plugin or to all of them. The receiver's `plugin_receive_message` runs with a `PluginMessage`: `msg.message` is the number, `msg.from` the sender's plugin ID, and `msg.data` what the sender lent (see below).
+A message is a number, sent to one plugin or to all of them. The receiver's `plugin_receive_message` runs with a `PluginMessage`. `msg.message` is the number, `msg.from` the sender's plugin ID, and `msg.data` what the sender lent (see below).
 
 ```rust,ignore
 fn send_to_myself() {
@@ -226,10 +226,10 @@ fn send_to_myself() {
 }
 ```
 
-- **Pick numbers above `0x00FF_FFFF`.** Lower ones are X-Plane's own messages. Plugins that talk to each other must agree on what each number means, and on any data it carries: the library has no way to check.
-- **`send_plugin_message(id, number, data)`** sends it. `None` sends no data; Rust then needs to be told a type for the missing data, which is what `::<()>` does.
-- **Delivery is synchronous:** the receiver has run before `send_plugin_message` returns ([SDK discrepancy 10](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#10-xplmsendmessagetoplugin-delivery)). That's why the sample's `hello` line comes before `sent`.
-- **To everyone:** send to `XPLM_NO_PLUGIN_ID`, and every enabled plugin with a message [handler](./Glossary.md#handler) gets it:
+- **Pick numbers above `0x00FF_FFFF`.** Lower ones are X-Plane's own messages. Plugins that talk to each other must agree on what each number means, and on any data it carries. The library has no way to check.
+- **`send_plugin_message(id, number, data)`** sends it. `None` sends no data. Rust then needs to be told a type for the missing data, which is what `::<()>` does.
+- **Delivery is synchronous.** The receiver has run before `send_plugin_message` returns ([SDK discrepancy 10](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#10-xplmsendmessagetoplugin-delivery)). That's why the sample's `hello` line comes before `sent`.
+- **To send to every plugin,** send to `XPLM_NO_PLUGIN_ID`. Every enabled plugin with a message [handler](./Glossary.md#handler) gets it:
 
 ```rust,ignore
 fn broadcast() {
@@ -238,15 +238,15 @@ fn broadcast() {
 }
 ```
 
-### Sending to yourself
+### Sending to Yourself
 
-A plugin can send a message to itself. But it arrives in `plugin_receive_message`, which needs the [plugin struct](./Glossary.md#plugin-struct). If the code that sends it is already using the plugin struct (a menu handler made with `create_with_plugin_handler`, a [flight loop](./Glossary.md#flight-loop) made with `create_plugin_fn`, or any code inside [`with_state`](./Glossary.md#with_state)), the struct is busy. The library then logs the message and drops it: a message from a plugin may carry data that's only valid during the call, so it can't be kept for later ([Messages that arrive while the plugin is busy](./7_Plugin_State_and_Messages.md#messages-that-arrive-while-the-plugin-is-busy)).
+A plugin can send a message to itself. But it arrives in `plugin_receive_message`, which needs the [plugin struct](./Glossary.md#plugin-struct). The code that sends it may already be using the plugin struct, for example a menu handler made with `create_with_plugin_handler`, a [flight loop](./Glossary.md#flight-loop) made with `create_plugin_fn`, or any code inside [`with_state`](./Glossary.md#with_state). Then the struct is busy, and the library logs the message and drops it. A message from a plugin may carry data that's valid only during the call, so it can't be kept for later ([Messages That Arrive While the Plugin Is Busy](./7_Plugin_State_and_Messages.md#messages-that-arrive-while-the-plugin-is-busy)).
 
 That's why the sample's menu handler is a [closure](./Glossary.md#closure) (`Menu::create_with_handler`) that never touches the plugin struct. It needs to know which item was chosen, so the item indexes go in an `Rc<Cell<_>>` ([Rc and Cell](./Glossary.md#rc-and-cell)) that it shares with `create_menu`, filled in once the items exist.
 
-Messages to *other* plugins don't have this problem: their plugin structs are their own.
+Messages to *other* plugins don't have this problem, because their plugin structs are their own.
 
-### Lending data with a message
+### Lending Data with a Message
 
 The data is a value of yours, lent to the receivers for the call. Here a plugin asks another to add its count to a total:
 
@@ -283,18 +283,24 @@ fn receive(&mut self, msg: &PluginMessage) {
 }
 ```
 
-**Only during the call.** The pointer is valid while `plugin_receive_message` runs, and not after: don't keep it. If the sender lends a different type from the one the receiver expects, the receiver reads garbage or crashes X-Plane, so write the agreed type down next to the message number, in both plugins. Send plain data (numbers, or a `#[repr(C)]` struct): a Rust `String` or `Vec` may not have the same layout in a plugin built by a different compiler.
+<div class="warning">
 
-## SDK features
+If the sender lends a different type from the one the receiver expects, the receiver reads garbage or crashes X-Plane. Write the agreed type down next to the message number, in both plugins. Send plain data (numbers, or a `#[repr(C)]` struct). A Rust `String` or `Vec` may not have the same layout in a plugin built by a different compiler.
 
-X-Plane has a few optional behaviours a plugin turns on or off for itself, called **features**. `XPLMFeature` lists those xplm-oxide knows:
+</div>
+
+**The pointer is valid only during the call.** It's valid while `plugin_receive_message` runs, and not after, so don't keep it.
+
+## SDK Features
+
+X-Plane has a few optional behaviors a plugin turns on or off for itself, called **features**. `XPLMFeature` lists those `xplm-oxide` knows:
 
 | Feature | What it does |
 | --- | --- |
-| `UseNativePaths` | File paths in the operating system's own format. **On by default:** `#[xplm_plugin]` turns it on. |
+| `UseNativePaths` | File paths in the operating system's own format. On by default, because `#[xplm_plugin]` turns it on. |
 | `UseNativeWidgetWindows` | [Widgets](./12_Widgets.md#popping-out) in modern windows, which can pop out and scale. |
 | `WantsDatarefNotifications` | Receive X-Plane's `DatarefsAdded` message when plugins add [datarefs](./Glossary.md#dataref). |
-| `WantsReflections` | Draw [callbacks](./Glossary.md#callback) also called for reflections and shadows. They're OpenGL callbacks, which xplm-oxide doesn't wrap. |
+| `WantsReflections` | Draw [callbacks](./Glossary.md#callback) also called for reflections and shadows. They're OpenGL callbacks, which `xplm-oxide` doesn't wrap. |
 
 ```rust,ignore
 fn features() {
@@ -314,16 +320,16 @@ fn features() {
 
 - `is_supported()` says whether this X-Plane has the feature.
 - `is_enabled()` and `set_enabled(on)` read and change it for your plugin. Both fail with a message (a plain `&str`) if it isn't supported.
-- `enumerate_features()` lists every feature X-Plane has, by its SDK name, including any xplm-oxide doesn't list.
+- `enumerate_features()` lists every feature X-Plane has, by its SDK name, including any `xplm-oxide` doesn't list.
 
-## Reloading every plugin
+## Reloading Every Plugin
 
 `reload_all_plugins()` disables and stops every plugin, then loads and starts them again, as when X-Plane starts. It happens after the callback that called it returns.
 
 **X-Plane asks first.** It shows a dialog, "Please place your new plugin in the plugins folder. I will then reload all plugins.", and reloads when the user dismisses it ([SDK discrepancy 6](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#6-xplmreloadplugins-shows-a-dialog)). A plugin can't reload them silently.
 
-To reload only your own plugin, use `reload_this_plugin`, which needs X-Plane 12.4.4 ([Menus](./8_Menus.md#reloading-the-plugin)).
+To reload only your own plugin, use `reload_this_plugin`, which needs X-Plane 12.4.4 (XPLM 4.4, the `xplm440` [feature](./Glossary.md#cargo-feature), on by default). See [Menus](./8_Menus.md#reloading-the-plugin).
 
-## What hasn't been tried
+## What Hasn't Been Tried
 
-The library's test bench has checked, in X-Plane 12.4.4 on macOS, that messages are delivered synchronously, that a plugin can send one to itself, and that lent data reaches the receiver. This chapter's sample and fragments have been compiled, not run; in particular, that the closure menu handler lets the message through is read from the library's source.
+The library's test bench has checked three things in X-Plane 12.4.4 on macOS. Messages are delivered synchronously, a plugin can send one to itself, and lent data reaches the receiver. This chapter's sample and fragments have been compiled, not run. In particular, that the closure menu handler lets the message through is read from the library's source, not tested.

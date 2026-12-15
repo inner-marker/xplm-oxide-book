@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use xplm_oxide::prelude::*;
 
-/// The aircraft's true airspeed, in metres per second, and its vertical speed, in feet per minute.
+/// The aircraft's true airspeed, in meters per second, and its vertical speed, in feet per minute.
 const TRUE_AIRSPEED: &str = "sim/flightmodel/position/true_airspeed";
 const VERTICAL_SPEED: &str = "sim/flightmodel/position/vh_ind_fpm";
 
@@ -13,7 +13,7 @@ const AIRSPEED_KT: &str = "example/ch14/airspeed_kt";
 const BRIGHTNESS: &str = "example/ch14/brightness";
 const STATUS: &str = "example/ch14/status";
 
-/// Knots per metre per second.
+/// Knots per meter per second.
 const KNOTS_PER_MPS: f32 = 1.943_844;
 /// A vertical speed beyond this, in feet per minute, counts as climbing or descending.
 const LEVEL_FPM: f32 = 100.0;
