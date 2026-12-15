@@ -208,3 +208,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch20_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch21_sound"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch21_fragments"
+crate-type = ["cdylib"]
