@@ -55,26 +55,13 @@ Use `rg`, not `grep`, for searching.
 
 ## Writing
 
-- **Plain words, short sentences.** Explain the why, not only the what. The reader may know Rust but not X-Plane, or X-Plane but not Rust; say which one a passage assumes.
-- One idea per paragraph. Lists for steps and options, tables for comparisons.
-- **Explain jargon in the glossary** (`src/Glossary.md`): a term the reader may not know (handle, callback, plugin struct, re-entrant call, …) gets its own heading there (alphabetical within its section), and each chapter links it the first time the chapter uses it. Add new terms as chapters need them.
-- Name things exactly as the code does, in backticks: `PublishedDataRef::builder`, `ex22_avionics`, `xplm440`.
-- Link to the library's docs, examples and SDK discrepancies rather than repeating them at length.
-- **Say what doesn't work.** Where X-Plane behaves differently from its headers, or a feature has a known limit, the book says so plainly (e.g. no horizontal wheel scrolling in plugin windows on macOS, SDK discrepancy 12).
-- **Keep chapters consistent:** the same terms for the same things (plugin struct, callback, handle, in-sim), the same heading style, the same structure for similar chapters. File names follow the existing pattern (`N_Title.md`); a link in `SUMMARY.md` must match the file name's case exactly (GitHub's Linux runner is case-sensitive, macOS isn't).
+Follow [`STYLE.md`](STYLE.md). It owns how the book reads: voice, headings, chapter structure, the glossary, code sample rules and markup.
 
 ## Code samples
 
-Samples are teaching code, held to the same rules as xplm-oxide's examples:
+Samples are teaching code, held to the same rules as xplm-oxide's examples. The rules are in the "Code" section of [`STYLE.md`](STYLE.md); this section covers how samples are checked.
 
-- Import with `use xplm_oxide::prelude::*;`.
-- No panics: no `unwrap`, `expect`, `panic!`, unchecked indexing or `as` conversions. Handle errors (return a `Result`, or log and carry on). A panic that unwinds across the FFI boundary crashes X-Plane.
-- Every `unsafe` block gets a `// SAFETY:` comment (samples should rarely need one).
-- Log with the crate's `log!`, never `println!`, `eprintln!` or `dbg!`: X-Plane doesn't show standard output.
-- Callbacks reach the plugin struct with `MyPlugin::with_state` (or the `*_plugin_*` helpers), and must handle the plugin being busy (re-entrant calls). Follow the examples.
-- Comments explain intent; magic numbers are named or explained.
-- **Every sample must compile against the library as it is now.** Prefer whole, small programs that match an example in `../xplm-oxide/examples/`, and say which example to look at. Mark fragments that can't compile alone `ignore`, and keep them short; mark samples that compile but can't run outside X-Plane `no_run`. Before saying a chapter is done, check its samples against the current API (build them against `../xplm-oxide` without changing that workspace, e.g. a scratch crate outside both repositories with a path dependency, or a plan-approved check crate in this repo).
-- Show the user's side, not the library's internals.
+- **Every sample must compile against the library as it is now.** Before saying a chapter is done, check its samples against the current API. Build them against `../xplm-oxide` without changing that workspace: e.g. a scratch crate outside both repositories with a path dependency, or a plan-approved check crate in this repo.
 
 ## Personal information
 
@@ -100,7 +87,7 @@ Samples are teaching code, held to the same rules as xplm-oxide's examples:
 - [ ] `mdbook build` succeeds without warnings.
 - [ ] Every chapter in `src/SUMMARY.md` exists, with the link's case matching the file name.
 - [ ] Every API name, signature and behaviour the change mentions matches `../xplm-oxide` as it is now; samples are checked against it (or marked `ignore`, with a reason).
-- [ ] Samples follow the code sample rules above.
+- [ ] Samples and prose follow [`STYLE.md`](STYLE.md).
 - [ ] Items newer than XPLM 4.0 say which X-Plane version they need.
 - [ ] Known limits and SDK discrepancies the change touches are stated and linked.
 - [ ] No personal information in tracked files.
