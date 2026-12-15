@@ -276,7 +276,7 @@ Don't drop a `SharedData` inside its own callback: the data is unshared, but the
 | A stored dataref ([Datarefs](./4_Datarefs.md#creating-a-dataref)) | Your plugin; it goes when you drop it | No | A value your plugin publishes for others to read |
 | A published dataref ([Datarefs Backed by Closures](./14_Datarefs_Backed_by_Closures.md)) | Your plugin | Your write closure runs | A computed value, or a setting whose writes you check |
 | Shared data (this chapter) | No one | Every sharer with a callback | One value several plugins keep in common |
-| A [message](./Glossary.md#message) (the Other Plugins chapter, to come) | n/a | The receiver runs | Asking another plugin to do something now |
+| A [message](./Glossary.md#message) ([Other Plugins](./16_Other_Plugins.md#messages)) | n/a | The receiver runs | Asking another plugin to do something now |
 
 ## What hasn't been tried
 

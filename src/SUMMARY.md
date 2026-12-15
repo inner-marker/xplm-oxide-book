@@ -26,6 +26,7 @@
 
 - [Datarefs Backed by Closures](./14_Datarefs_Backed_by_Closures.md)
 - [Shared Data](./15_Shared_Data.md)
+- [Other Plugins](./16_Other_Plugins.md)
 
 # Additional Topics
 

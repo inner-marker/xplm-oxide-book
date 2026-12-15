@@ -94,7 +94,7 @@ X-Plane tells plugins about events by sending them messages. Each one arrives in
 
 **Messages X-Plane doesn't document.** X-Plane 12.4.4 has been seen sending message `116` at start-up, which isn't in the [SDK](./Glossary.md#sdk) ([SDK discrepancy 19](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#19-x-plane-sends-an-undocumented-message-116)). `from_raw` returns `None` for it, so handle `None` by ignoring the message, or by logging it as the sample does.
 
-Messages from other plugins mean whatever those plugins say. A later chapter, Other Plugins, covers sending and receiving them.
+Messages from other plugins mean whatever those plugins say. [Other Plugins](./16_Other_Plugins.md#messages) covers sending and receiving them.
 
 ## Where the plugin struct lives
 

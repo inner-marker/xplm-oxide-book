@@ -1,8 +1,8 @@
 # 06: Between Plugins chapters (14 to 16)
 
-**Status:** approved 2026-12-14; in progress.
+**Status:** approved 2026-12-14; done 2026-12-14.
 
-The Between Plugins group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 14 Datarefs Backed by Closures, 15 Shared Data and 16 Other Plugins. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Between Plugins" part heading to `SUMMARY.md`, after Drawing and UI and before Additional Topics.
+The Between Plugins group of [plan 02](../02-cover-the-rest-of-the-crate.md): chapters 14 Datarefs Backed by Closures, 15 Shared Data and 16 Other Plugins. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Between Plugins" part heading to `SUMMARY.md`, after Drawing and UI and before Additional Topics.
 
 Each chapter follows chapters 7 to 13: a whole plugin first (a copy of `checks/examples/chN_*.rs`), then a section per part of it, then the rest of the API in tables and short fragments (checked in `checks/examples/chN_fragments.rs`). Glossary links at first use; new terms are added to the glossary in the same step.
 
@@ -67,10 +67,14 @@ To list in the summary, for xplm-oxide:
 1. `enable_plugin` reports a plugin that refused to enable as `PluginError::PluginInfoUnavailable`, a name that says something else.
 2. Typo in `enable_plugin`'s docs: "retuned".
 3. `XPLMFeature`'s docs point to the developer website, which may describe another SDK version, and `is_enabled` / `set_enabled` return `Result<_, &'static str>` rather than an error type.
+4. `PluginError` doesn't implement `Display` (or `std::error::Error`), unlike the crate's other error types, so `{err}` doesn't compile.
+5. `get_plugin_info`'s docs name a `PluginInfoError` type that doesn't exist (it's `PluginError`).
+6. `reload_this_plugin`'s docs say "Requires X-Plane 12.4.4" twice. `enumerate_features`'s note ("should only be called in `plugin_start()`, `plugin_enable()`, or only one time") doesn't say why.
+7. `SharedData`'s docs say the data stays after every plugin has unshared it; `ex14_shared_data`'s `plugin_stop` comment says it stays "while any other plugin still shares it".
 
 ## Progress
 
 - [x] Plan approved (2026-12-14)
 - [x] 14 Datarefs Backed by Closures, and the "Between Plugins" part heading (2026-12-14): `ch14_published_datarefs`, `ch14_fragments`; glossary: Rc and Cell; chapter 4's forward reference now links here. `airspeed_kt` is float and double, not int and float as planned: rounding a float to an int needs `as`, which the sample rules forbid. The read count while DataRefTool watches isn't given (not measured)
 - [x] 15 Shared Data (2026-12-14): `ch15_counter_writer`, `ch15_counter_watcher`, `ch15_fragments`. The watcher uses `share_plugin_fn`, not `share_with_callback` as planned: it never writes the counter, so its plugin struct is always free, and the chapter can show why the writer couldn't do the same (`share_with_callback` is a fragment). Not run in-sim
-- [ ] 16 Other Plugins
+- [x] 16 Other Plugins (2026-12-14): `ch16_other_plugins` (finds itself by signature rather than only `get_plugin_id`, to show the usual lookup), `ch16_fragments` (lending data with its `// SAFETY:` comment, broadcast, by path, enable and disable, features, reload all). Chapter 7's and chapter 15's forward references now link here. `PluginError` has no `Display`, so the samples log it with `{err:?}`. Plugin IDs: the chapter follows `XPLMDefs.h` (an ID can change when a plugin is reloaded). `plugin_folder` in `plugin_start`: the library's docs say it was checked in-sim (its plan 25). Not run in-sim
