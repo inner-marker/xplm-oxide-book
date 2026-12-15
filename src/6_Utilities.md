@@ -1,6 +1,6 @@
 # Utilities
 
-The [SDK](./Glossary.md#sdk) has a set of small, unrelated tools. They cover X-Plane's folders, its version and language, saving and loading situations, speaking a line, reloading the scenery, and extra logging. They come from the SDK's `XPLMUtilities` header, as [commands](./Glossary.md#command) do (the [Commands](./5_Commands.md) chapter).
+The [SDK](./Glossary.md#sdk) has a set of small, unrelated tools. They cover X-Plane's folders, its version, language and Pro license status, saving and loading situations, speaking a line, reloading the scenery, and extra logging. They come from the SDK's `XPLMUtilities` header, as [commands](./Glossary.md#command) do (the [Commands](./5_Commands.md) chapter).
 
 The library's matching examples are [`ex6_file_path_utilities`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex6_file_path_utilities.rs) and [`ex8_utilities`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex8_utilities.rs).
 
@@ -173,6 +173,8 @@ The paths are relative to the X-Plane folder.
 
 **These functions report only one error, a path with a NUL byte in it.** X-Plane's own result isn't checked yet, so a file that doesn't exist, or doesn't load, isn't reported as an error.
 
+**Don't load a situation or replay from an after-flight-model flight loop.** Loading one changes the flight, and the SDK says not to change the flight after the flight model. A menu or command handler is fine. [Flight Loops](./3_Flight_Loops.md) explains the phases.
+
 ## X-Plane's Version
 
 ```rust,ignore
@@ -205,6 +207,47 @@ match get_language() {
 ```
 
 `get_language` returns the language X-Plane's menus are in, as an `Option<LanguageCode>`, such as `English`, `French` or `German`. It's `None` if X-Plane reports a language `xplm-oxide` doesn't know. Use it to show your plugin's text in the same language.
+
+## Pro License Status
+
+```rust,ignore
+match get_pro_license_status() {
+    Some(ProLicenseStatus::Licensed) => log!("utilities: Pro license active\n"),
+    Some(ProLicenseStatus::Unknown) => log!("utilities: license check not finished yet\n"),
+    // `ProLicenseStatus` is `#[non_exhaustive]`, so a catch-all arm is needed.
+    Some(status) => log!("utilities: no Pro license ({status:?})\n"),
+    None => log!("utilities: a license status this SDK doesn't define\n"),
+}
+```
+
+`get_pro_license_status` says whether X-Plane is running under a Professional-use license. It returns an `Option<ProLicenseStatus>`, which is `None` for a value the SDK doesn't define. It needs X-Plane 12.4.4 (XPLM 4.4, the `xplm440` [feature](./Glossary.md#cargo-feature), on by default).
+
+| `ProLicenseStatus` | Means |
+| --- | --- |
+| `Unknown` | X-Plane hasn't finished its license check yet. |
+| `NotLicensed` | No Pro license is active. Demo and Home installs report this. |
+| `Licensed` | A Pro license is active. |
+
+`ProLicenseStatus` is marked `#[non_exhaustive]`, because a later SDK may add values. So a `match` on it needs a catch-all arm, such as `Some(status)` above.
+
+**A global plugin sees `Unknown` at first.** X-Plane finishes its license check after global plugins get `plugin_start` and `plugin_enable`. Then it sends every plugin the [message](./Glossary.md#message) `XPLMMessage::ProLicenseChanged(status)`. In the library's test, that came about 2 s after `plugin_enable`. X-Plane sends it again whenever the status changes, for example when the user enters a product key. Handle it in `plugin_receive_message`:
+
+```rust,ignore
+fn plugin_receive_message(&mut self, msg: PluginMessage) {
+    if msg.from == XPLM_PLUGIN_XPLANE
+        && let Some(XPLMMessage::ProLicenseChanged(status)) =
+            XPLMMessage::from_raw(msg.message, msg.as_ptr())
+    {
+        log!("utilities: Pro license status is now {status:?}\n");
+    }
+}
+```
+
+[Plugin State and Messages](./7_Plugin_State_and_Messages.md#messages-from-x-plane) covers messages in full.
+
+Aircraft plugins load after the check, and see a settled value at once. If `plugin_start` already sees a settled value, don't wait for the message. X-Plane sent it before your plugin loaded.
+
+The library's [`ex8_utilities`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex8_utilities.rs) logs the status at enable and on each message.
 
 ## Speaking
 

@@ -118,7 +118,7 @@ A plugin window moved out of X-Plane's window into a window of its own from the 
 
 ### SDK
 
-X-Plane's Software Development Kit, the C functions X-Plane offers plugins and the header files that describe them. Its functions start with `XPLM` (X-Plane Plugin Manager), for example `XPLMFindDataRef`. `xplm-oxide` wraps them in safe Rust. This book follows SDK 4.4.0 (XPLM 4.4), which comes with X-Plane 12.4.4.
+X-Plane's Software Development Kit, the C functions X-Plane offers plugins and the header files that describe them. Its functions start with `XPLM` (X-Plane Plugin Manager), for example `XPLMFindDataRef`. `xplm-oxide` wraps them in safe Rust. This book follows SDK 4.4.0 (XPLM 4.4, release 4.4.0-r2), which comes with X-Plane 12.4.4.
 
 ### SDK Level
 

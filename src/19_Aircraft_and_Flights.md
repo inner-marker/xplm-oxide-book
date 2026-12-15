@@ -187,7 +187,7 @@ X-Plane lets a plugin change or move the user's aircraft only from these places:
 - A UI handler (a key or mouse [callback](./Glossary.md#callback)).
 - A [flight loop](./Glossary.md#flight-loop) in the before-flight-model phase (`FlightLoopPhase::BeforeFlightModel`).
 
-**Don't change the flight from anywhere else,** such as a flight loop after the [flight model](./Glossary.md#flight-model), a [dataref](./Glossary.md#dataref)'s read or write [closure](./Glossary.md#closure), or a draw callback. This covers `init_flight`, `update_flight`, `set_users_aircraft` and the `place_user_*` functions. The library can't check where it's called from, so following the rule is up to you.
+**Don't change the flight from anywhere else,** such as a flight loop after the [flight model](./Glossary.md#flight-model), a [dataref](./Glossary.md#dataref)'s read or write [closure](./Glossary.md#closure), or a draw callback. This covers `init_flight`, `update_flight`, `set_users_aircraft`, `place_user_at_airport` and `place_user_at_location`, and loading a situation or replay (see [Utilities](./6_Utilities.md#situations-and-replays)). The SDK says to use a before-flight-model flight loop for them, never an after-flight-model one. The library documents the rule but doesn't refuse a call that breaks it, so following it is up to you.
 
 ## Messages during the Call
 

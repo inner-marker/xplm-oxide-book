@@ -633,15 +633,23 @@ fn retained(cache: &mut Option<RetainedDrawing>) -> Result<(), PanelGraphicsErro
 }
 ```
 
-- `RetainedRecorder::begin()` starts recording, in the draw callback. Drawing calls then draw nothing, and are recorded instead. `finish()` returns the `RetainedDrawing`. Dropping the recorder without `finish` throws the recording away.
-- `drawing.draw()` replays it where the transform in force puts it, as often as you like.
+- `RetainedRecorder::begin()` starts recording. Drawing calls then draw nothing, and are recorded instead. `finish()` returns the `RetainedDrawing`. Dropping the recorder without `finish` throws the recording away.
+- You can record anywhere on the main thread, in a draw callback as the fragment does, or outside one, for example in `plugin_enable` or a flight loop. Either way, finish (or drop) the recorder before that same callback returns. X-Plane reports a recording left open, and discards it.
+- `drawing.draw()` replays it where the transform in force puts it, as often as you like, in any draw callback.
 - Recordings can't nest, and can't hold touch zones. Declare those every frame as usual.
-- **Drop the drawing before the fonts and atlases it used.** It still refers to them.
-- A recording with scissors in it can't be replayed under a rotation.
+- A recording with scissors or draw calls in it can't be replayed under a rotation. A drawing replayed into another one passes that rule on.
+
+**A retained drawing keeps alive everything it used.** It holds on to every `Font`, `TextureAtlas`, `Texture` and inner `RetainedDrawing` it was recorded with, so you can drop those in any order. X-Plane destroys one only once no drawing uses it.
+
+**Drop retained drawings outside draw callbacks.** If a drawing is the last user of a font or atlas, dropping the drawing destroys that font or atlas too. X-Plane forbids that inside a draw callback, and logs a violation.
 
 ## Drawing Another UI Library
 
-Panel Graphics also has the low-level pieces that `xplm-oxide`'s [Dear ImGui](./10_Dear_ImGui.md) support is built on. They're `Texture`, `Mesh`, `DrawCall` and `draw_calls`, which draw triangles from another library's output. You need them only to connect a UI library of your own. `XPLMDrawCalls` doesn't flip y as its header says ([SDK discrepancy 1](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#1-xplmdrawcalls-coordinates)), and the library's docs say how to use them.
+Panel Graphics also has the low-level pieces that `xplm-oxide`'s [Dear ImGui](./10_Dear_ImGui.md) support is built on. They're `Texture`, `Mesh`, `DrawCall` and `draw_calls`, which draw triangles from another library's output. You need them only to connect a UI library of your own. The library's docs say how to use them. Three things to know:
+
+- **`draw_calls` doesn't flip y.** Its positions and clip rectangles are in the panel coordinates in force, so call it inside `TransformScope::window_top_left` to pass a UI library's top-left data through unchanged. The SDK 4.4.0 beta header said X-Plane flipped y. The final header agrees with the library ([SDK discrepancy 1](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#1-xplmdrawcalls-coordinates), now fixed in the header).
+- **Each clip rectangle is intersected with the scissor in force,** so a draw call can't draw outside a `ScissorScope`.
+- **A `Texture` can be created and dropped anywhere,** even inside a draw callback right after drawing with it. X-Plane keeps it until that drawing has been rendered.
 
 ## What Hasn't Been Tried
 

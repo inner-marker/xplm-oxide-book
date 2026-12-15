@@ -134,7 +134,9 @@ match FlightLoop::create_plugin_fn::<Self>(
 
 1. **The phase**, when in X-Plane's frame the callback runs.
    - `FlightLoopPhase::BeforeFlightModel` runs before X-Plane works out the physics for this frame. Some [SDK](./Glossary.md#sdk) calls must be made here. For example, the weather API works only from a before-flight-model flight loop (see `ex16_weather`).
-   - `FlightLoopPhase::AfterFlightModel` runs after the physics. Use it to read the results, or to adjust them by writing datarefs. The SDK warns against creating things or initializing in this phase.
+   - `FlightLoopPhase::AfterFlightModel` runs after the physics. Use it to read the results, or to adjust them by writing datarefs. The SDK warns against creating things or initializing in this phase. Don't start or change the flight from here either, or create or drop 3D objects. Later chapters ([Aircraft and Flights](./19_Aircraft_and_Flights.md) and [3D Objects](./23_3D_Objects.md)) say which calls that covers.
+
+   If a flight loop changes the sim, use `BeforeFlightModel`. This chapter's sample only counts and logs, so either phase works.
 2. **The callback**, here `Self::on_flight_loop`, a method of the plugin struct.
 
 It returns a `Result`, because X-Plane can refuse to create the flight loop.

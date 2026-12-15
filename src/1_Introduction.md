@@ -102,5 +102,5 @@ Each chapter builds on the ones before it. The chapters are in these sections:
 - **The API documentation.** Run `cargo doc --open` in your plugin's folder, and find `xplm_oxide` in the list. Once `xplm-oxide` is on crates.io, its documentation will also be on docs.rs.
 - **The [library's examples](https://github.com/inner-marker/xplm-oxide/tree/master/examples).**
 - **[SDK discrepancies](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md)**, the places where X-Plane does something different from what the SDK's headers say. They were found while building `xplm-oxide`. The book links to them where they matter.
-- **X-Plane's [SDK documentation](https://developer.x-plane.com/sdk/)**, for what each SDK function does. Check which SDK version a page describes. This book follows SDK 4.4.0.
+- **X-Plane's [SDK documentation](https://developer.x-plane.com/sdk/)**, for what each SDK function does. Check which SDK version a page describes. This book follows SDK 4.4.0, the final release (4.4.0-r2), not the earlier beta.
 - **This book's [repository](https://github.com/inner-marker/xplm-oxide-book)** on GitHub, if you find a mistake in the book.

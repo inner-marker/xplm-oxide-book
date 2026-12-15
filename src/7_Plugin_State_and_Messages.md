@@ -91,8 +91,9 @@ X-Plane tells plugins about events by sending them messages. Each one arrives in
 | `FmodBankLoaded`, `FmodBankUnloading` | X-Plane's sound banks were loaded, or are about to be unloaded. |
 | `DatarefsAdded` | New [datarefs](./Glossary.md#dataref) exist. Only sent to plugins that ask for it. |
 | `WeatherDelivered { sync }` | New weather has been delivered. Needs X-Plane 12.4.0 (XPLM 4.3, the `xplm430` [feature](./Glossary.md#cargo-feature), on by default). |
+| `ProLicenseChanged(status)` | X-Plane's Pro license status is settled, or changed. See [Pro License Status](./6_Utilities.md#pro-license-status). Needs X-Plane 12.4.4 (XPLM 4.4, the `xplm440` feature). |
 
-**X-Plane sends at least one message the SDK doesn't document.** X-Plane 12.4.4 has been seen sending message `116` at startup, which isn't in the [SDK](./Glossary.md#sdk) ([SDK discrepancy 19](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#19-x-plane-sends-an-undocumented-message-116)). `from_raw` returns `None` for it, so handle `None` by ignoring the message, or by logging it as the sample does.
+Handle `None` by ignoring the message, or by logging it as the sample does.
 
 Messages from other plugins mean whatever those plugins say. [Other Plugins](./16_Other_Plugins.md#messages) covers sending and receiving them.
 
@@ -104,7 +105,7 @@ X-Plane calls plugins only on its main thread, one call at a time. Every [entry 
 
 - **Fields don't have to be `Send` or `Sync`.** Keep [handles](./Glossary.md#handle) such as `FlightLoop`, `Window` or `Menu` in fields as they are. There's no `Arc` or `Mutex` to add.
 - **The plugin struct can't be reached from other threads.** A thread you start yourself gets `StateError::NotLoaded` from `with_state`.
-- **Call the SDK only from the main thread.** The SDK's functions aren't thread-safe. See [Background Threads](./24_Background_Threads.md).
+- **Call the [SDK](./Glossary.md#sdk) only from the main thread.** The SDK's functions aren't thread-safe. See [Background Threads](./24_Background_Threads.md).
 
 ## Reaching the Plugin Struct
 

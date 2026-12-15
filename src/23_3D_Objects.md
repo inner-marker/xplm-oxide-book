@@ -345,6 +345,8 @@ fn place(cone: &ObjectRef, x: f64, y: f64, z: f64, heading: f64) -> Result<Insta
 
 An instance shows a loaded object at one place. `Instance::create(object, datarefs)` makes one, and dropping the `Instance` removes it. An instance keeps its own hold on the object, so the `ObjectRef` could be dropped once the instances exist. The sample keeps it, to place more cones later.
 
+**Create and drop instances outside an after-flight-model flight loop.** Use a before-flight-model flight loop, a command or menu handler, or `plugin_start` or `plugin_enable`. The sample creates its cones from a menu handler. From an after-flight-model loop, X-Plane 12.4.4 logs "created an instance … during a post-flightloop callback. This is discouraged".
+
 **An instance isn't drawn until its position is set.** It has these methods:
 
 | Method | Does |
@@ -353,7 +355,7 @@ An instance shows a loaded object at one place. `Instance::create(object, datare
 | `set_position_double(at, values)` | The same with an `ObjectDrawInfoDouble`, in `f64`s, for precision far from the origin. Needs X-Plane 12.3.0 (XPLM 4.2). |
 | `set_auto_shift()` | X-Plane moves the instance when the local origin moves, so a still object is placed only once. Needs X-Plane 12.3.0 (XPLM 4.2). |
 
-Set positions from a [flight loop](./Glossary.md#flight-loop) or a user interface [callback](./Glossary.md#callback), such as the sample's menu [handler](./Glossary.md#handler).
+Set positions from a [flight loop](./Glossary.md#flight-loop) in either phase, or a user interface [callback](./Glossary.md#callback), such as the sample's menu [handler](./Glossary.md#handler).
 
 <div class="warning">
 
@@ -483,7 +485,7 @@ The sample logs its heading both ways. `psi` is true.
 
 ## What Isn't Wrapped
 
-`XPLMDrawObjects` is deprecated in favor of instances, so it isn't wrapped. X-Plane's legacy drawing calls (`draw_string`, `draw_number`, `draw_translucent_box`), in the same module as the coordinate conversions, are wrapped but not covered by this book. See the library's docs.
+`XPLMDrawObjects` is deprecated in favor of instances, so it isn't wrapped. X-Plane's legacy drawing calls (`draw_string`, `draw_number`, `draw_translucent_box`), in the same module as the coordinate conversions, are wrapped but not covered by this book. They draw only in OpenGL drawing. In Panel Graphics windows and avionics devices they draw nothing, and X-Plane logs an error, so use `Font::draw_string` there ([Panel Graphics](./11_Panel_Graphics.md#text)). The library's docs say a widget's `Draw` message is the place to use them, but that hasn't been checked in X-Plane.
 
 ## What Hasn't Been Tried
 

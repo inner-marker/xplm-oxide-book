@@ -52,15 +52,33 @@ fn misc() {
     dbg_xp_msg!("utilities: only in debug builds");
 }
 
+fn pro_license() {
+    match get_pro_license_status() {
+        Some(ProLicenseStatus::Licensed) => log!("utilities: Pro license active\n"),
+        Some(ProLicenseStatus::Unknown) => log!("utilities: license check not finished yet\n"),
+        // `ProLicenseStatus` is `#[non_exhaustive]`, so a catch-all arm is needed.
+        Some(status) => log!("utilities: no Pro license ({status:?})\n"),
+        None => log!("utilities: a license status this SDK doesn't define\n"),
+    }
+}
+
 impl Plugin for FragmentsPlugin {
     fn plugin_start(&mut self) {
         assets();
         data_files();
         versions();
         misc();
+        pro_license();
     }
     fn plugin_stop(&mut self) {}
     fn plugin_enable(&mut self) {}
     fn plugin_disable(&mut self) {}
-    fn plugin_receive_message(&mut self, _msg: PluginMessage) {}
+    fn plugin_receive_message(&mut self, msg: PluginMessage) {
+        if msg.from == XPLM_PLUGIN_XPLANE
+            && let Some(XPLMMessage::ProLicenseChanged(status)) =
+                XPLMMessage::from_raw(msg.message, msg.as_ptr())
+        {
+            log!("utilities: Pro license status is now {status:?}\n");
+        }
+    }
 }

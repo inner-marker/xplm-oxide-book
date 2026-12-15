@@ -11,6 +11,7 @@ This chapter's sample creates a small device that shows the airspeed and a speed
 | `DeviceId`, `AvionicsRef::built_in` | Any X-Plane 12 |
 | The pop-up and state methods of `AvionicsRef` (`set_popup_visible`, `pop_out`, `brightness_rheo`, …) | X-Plane 12.1.0 (XPLM 4.1, `xplm410`) |
 | `DeviceId::Mcdu3` | X-Plane 12.4.0 (XPLM 4.3, `xplm430`) |
+| `release_avionics_keyboard_focus` | X-Plane 12.4.4 (XPLM 4.4, `xplm440`) |
 | Creating devices (`AvionicsDevice`), customizing X-Plane's (`CustomizedAvionics`), their [callbacks](./Glossary.md#callback), binding to objects, VR | X-Plane 12.4.4 (XPLM 4.4, `xplm440`) |
 | Synthetic vision and map displays (`SvtDisplay`, `MapDisplay`) | X-Plane 12.4.4 (XPLM 4.4, `xplm440`) |
 
@@ -389,12 +390,14 @@ The menu [handler](./Glossary.md#handler) reaches the device through the plugin 
 | `pop_out()`, `is_popped_out()` | Move the pop-up into its own window of the operating system. |
 | `geometry()`, `set_geometry(rect)` | The pop-up's place in X-Plane's window, in [boxels](./Glossary.md#boxel). |
 | `geometry_os()`, `set_geometry_os(rect)` | A popped-out pop-up's place, in the operating system's pixels. |
-| `take_keyboard_focus()`, `has_keyboard_focus()` | Send keys to the device's `on_key` (only while its pop-up is visible). |
+| `take_keyboard_focus()`, `has_keyboard_focus()` | Send keys to the device's `on_key`. Does nothing while the pop-up is hidden. |
 | `brightness_rheo()`, `set_brightness_rheo(ratio)` | The brightness knob the device follows, 0 to 1. |
 | `bus_volts_ratio()` | The electrical bus voltage, as a ratio of normal. `None` if the aircraft doesn't use the device. |
 | `cursor_position()` | Where the mouse is on the screen, if it's over it. |
 | `is_bound()` | Whether the current aircraft shows the device. |
 | `needs_drawing()` | Ask for a redraw, for a device made with `draw_on_demand`. |
+
+**`release_avionics_keyboard_focus()` gives the keyboard back to X-Plane** from whichever device's pop-up has it. The `release_keyboard_focus()` from [Windows](./9_Windows.md#the-keyboard) doesn't, because it covers plugin windows only. Releasing needs X-Plane 12.4.4 (XPLM 4.4), though taking the focus needs only 12.1.0. `ex22_avionics` has a menu item for it.
 
 Some of these behave unexpectedly in X-Plane 12.4.4:
 
@@ -406,7 +409,7 @@ These are in the library's [avionics source](https://github.com/inner-marker/xpl
 
 ## X-Plane's Own Devices
 
-`AvionicsRef::built_in(DeviceId)` gives a handle to one of X-Plane's devices, without changing it. `DeviceId` lists them. They include the GNS 430 and 530, the G1000 PFDs and MFD, the CDUs, the Primus displays and the Airbus MCDUs, pilot and copilot.
+`AvionicsRef::built_in(DeviceId)` gives a handle to one of X-Plane's devices, without changing it. The handle is your plugin's own, and X-Plane gives the same one every time. `DeviceId` lists them. They include the GNS 430 and 530, the G1000 PFDs and MFD, the CDUs, the Primus displays and the Airbus MCDUs, pilot and copilot.
 
 ```rust,ignore
 fn built_in_state() {
@@ -465,6 +468,8 @@ fn replace_pfd() -> BuiltInCallbacks {
 ```
 
 Dropping the `CustomizedAvionics` gives the device back to X-Plane. As with your own devices, register in `plugin_enable` and drop in `plugin_disable`.
+
+**Several plugins can customize the same device,** and all their callbacks run. One plugin can customize a device only once at a time, so a second `register` for the same device fails with `AvionicsError::RegisterFailed`.
 
 The fragment shows on the pilot's G1000 PFD, so fly an aircraft that has one, such as the Cessna 172 with the G1000.
 
@@ -541,12 +546,14 @@ fn draw_displays(svt: &SvtDisplay, map: &MapDisplay) {
 
 - `SvtDisplay::new(side, pixels_per_degree)` follows the pilot's or copilot's instruments (`SvtSide`). `pixels_per_degree` is the scale. With the same scale, a larger rectangle shows more of the world, not a closer view.
 - `svt.draw_in(features, rect, overrides)` draws the `SvtFeatures` you choose (terrain, runways, obstacles, traffic, the flight path and more, or `ALL_LAYERS`). `overrides` (an `SvtOverrides`) replaces values X-Plane would take from the aircraft (pitch, roll, heading and more) for this draw. Pass `None` to use the aircraft's own.
-- `map.draw_in(&view, overrides)` draws the `MapDisplayLayers` in `view.rect`. Weather radar and terrain warnings (EGPWS) can't be drawn together, and only one of `NEXRAD`, `CLOUDS` and `COLOR_IR` can be shown at a time. Airport layouts show only when zoomed in close. `MapOverrides` sets the center, range and orientation. Without it, the map follows the aircraft and its range knob.
+- `map.draw_in(&view, overrides)` draws the `MapDisplayLayers` in `view.rect`. Weather radar and terrain warnings (EGPWS) can't be drawn together. Only one of `NEXRAD` (radar), `CLOUDS` (grayscale cloud tops) and `COLOR_IR` (false-color infrared cloud tops) can be shown at a time. Airport layouts show only when zoomed in close. `MapOverrides` sets the center, range and orientation. Without it, the map follows the aircraft and its range knob.
 - `map.project(&view, overrides, latitude, longitude)` says where a place is on the map, to draw a symbol there. `unproject` does the reverse, for clicks.
 - **Both draw nothing until X-Plane has loaded their terrain,** which takes a moment after they're made. Each keeps its own terrain, so make one per view.
 - Neither needs a transform. Each sets up its own projection inside `rect`.
 
-No library example uses them, and the fragments haven't been run in X-Plane.
+**The map's colors come from the user's aircraft.** The topography, EGPWS and NEXRAD layers take their colors from PNG "color stripes" in the aircraft's `cockpit/EFIS/` folder: `g1000_land.png`, `EGPWS.png` and `NEXRAD.png` (which must have alpha). Without them, X-Plane uses its own, in `Resources/bitmaps/world/maps/`. X-Plane reads the stripes once, when `MapDisplay::new` runs. To pick up another aircraft's colors after an aircraft change, drop the map display and create a new one.
+
+No library example uses these displays, and the fragments haven't been run in X-Plane. What the `CLOUDS` and `COLOR_IR` layers look like hasn't been checked.
 
 ## What Hasn't Been Tried
 

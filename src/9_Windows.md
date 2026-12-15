@@ -281,7 +281,7 @@ When a callback does need the [plugin struct](./Glossary.md#plugin-struct), call
 | `is_visible()`, `set_visible(bool)` | Read or set whether it's shown. |
 | `geometry()`, `set_geometry(rect)` | Read or set its `Rect`, in boxels. |
 | `set_title(title)` | Change the title. |
-| `bring_to_front()`, `is_in_front()` | Bring it in front of other windows in its layer. |
+| `bring_to_front()`, `is_in_front()` | Bring it in front of other windows in its layer. Only your plugin's own windows. |
 | `take_keyboard_focus()`, `has_keyboard_focus()` | Take the keyboard (see below). |
 | `set_positioning_mode(mode, monitor)` | Where it goes, one of `Free` (normal), `CenterOnMonitor`, `FullScreenOnMonitor`, `FullScreenOnAllMonitors`, `PopOut` or `VR`. `monitor` is `None` for the main one. |
 | `is_popped_out()`, `geometry_os()`, `set_geometry_os(rect)` | A popped-out window's position, in the operating system's pixels. |
