@@ -18,7 +18,7 @@ impl FragmentsPlugin {
         if let Some(menu) = &mut self.menu
             && let Some(item) = self.item
         {
-            // Grey an item out, and back.
+            // Gray an item out, and back.
             menu.enable_item(item, false);
             menu.enable_item(item, true);
             // Rename it.

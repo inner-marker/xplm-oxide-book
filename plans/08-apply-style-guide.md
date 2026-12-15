@@ -1,6 +1,6 @@
 # 08: Apply the style guide to every chapter
 
-**Status:** in progress (decisions 2026-12-15). Group 1 (Getting Started) done, waiting for review.
+**Status:** in progress (decisions 2026-12-15). Groups 1 (Getting Started) and 2 (Core) done; group 2 waiting for review.
 
 Bring chapters 2 to 24, the Glossary and the Building and Shipping appendix in line with [`STYLE.md`](../STYLE.md), as the Introduction already is. This is a style pass. It doesn't change what the book covers, its chapter list, or what the samples do.
 

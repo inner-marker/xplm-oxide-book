@@ -16,7 +16,7 @@ const MARGIN: i32 = 50;
 const TEXT_SIZE: f32 = 24.0;
 const TEXT_BASELINE: f32 = 22.0;
 
-/// A dark grey, slightly see-through.
+/// A dark gray, slightly see-through.
 const BACKGROUND: Color = Color::from_rgba8(30, 30, 30, 220);
 
 #[xplm_plugin(

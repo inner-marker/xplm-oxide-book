@@ -1,12 +1,12 @@
 # Windows
 
-A window is a box of your own on X-Plane's screen: an instrument readout, a checklist, a control panel. This chapter makes a small window that shows the aircraft's airspeed, with a key that shows and hides it.
+A window is a box of your own on X-Plane's screen, such as an instrument readout, a checklist or a control panel. This chapter makes a small window that shows the aircraft's airspeed, with a key that shows and hides it.
 
 It builds on the [Datarefs](./4_Datarefs.md) and [Plugin State and Messages](./7_Plugin_State_and_Messages.md) chapters. The library's matching examples are [`ex21_windows`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex21_windows.rs), which shows every window feature from a menu, and [`ex12_panel_graphics`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex12_panel_graphics.rs), which draws an airspeed gauge in one.
 
-**Windows need X-Plane 12.4.4** (XPLM 4.4, the `xplm440` [feature](./Glossary.md#cargo-feature), on by default). They draw with [Panel Graphics](./Glossary.md#panel-graphics), X-Plane's drawing API, new in 12.4.4. xplm-oxide doesn't wrap the older OpenGL drawing. [Hot keys](./Glossary.md#hot-key) and [key sniffers](./Glossary.md#key-sniffer), at the end of this chapter, work on any X-Plane 12.
+**Windows need X-Plane 12.4.4** (XPLM 4.4, the `xplm440` [feature](./Glossary.md#cargo-feature), on by default). They draw with [Panel Graphics](./Glossary.md#panel-graphics), X-Plane's drawing API, new in 12.4.4. `xplm-oxide` doesn't wrap the older OpenGL drawing. [Hot keys](./Glossary.md#hot-key) and [key sniffers](./Glossary.md#key-sniffer), at the end of this chapter, work on any X-Plane 12.
 
-## The code
+## The Code
 
 ```rust,no_run
 use std::path::Path;
@@ -26,7 +26,7 @@ const MARGIN: i32 = 50;
 const TEXT_SIZE: f32 = 24.0;
 const TEXT_BASELINE: f32 = 22.0;
 
-/// A dark grey, slightly see-through.
+/// A dark gray, slightly see-through.
 const BACKGROUND: Color = Color::from_rgba8(30, 30, 30, 220);
 
 #[xplm_plugin(
@@ -170,7 +170,7 @@ impl Plugin for WindowsPlugin {
 
 In X-Plane, a dark box with the airspeed (`0 kt` on the ground) appears near the top-left corner. **Shift+F8** hides it, and shows it again. You can drag it by its frame, like X-Plane's own windows.
 
-## Where a window goes
+## Where a Window Goes
 
 ```rust,ignore
 let screen = get_screen_bounds_global();
@@ -180,14 +180,14 @@ let top = screen.top.saturating_sub(MARGIN);
 Rect::new(left, top, left.saturating_add(WIDTH), top.saturating_sub(HEIGHT))
 ```
 
-A window's position and size are a `Rect`: `Rect::new(left, top, right, bottom)`. Two things about the numbers:
+A window's position and size are a `Rect`, made with `Rect::new(left, top, right, bottom)`. Two things about the numbers:
 
 - **They're in boxels**, X-Plane's unit for its user interface. A [boxel](./Glossary.md#boxel) is a pixel at 100% interface scale. If the user sets X-Plane's interface to 200%, a boxel is two pixels wide. So a window keeps its size relative to X-Plane's own windows.
 - **Y grows upward**, so `top` is larger than `bottom`. They're "global desktop" coordinates, which cover all of X-Plane's screens, and don't start at `(0, 0)`. `get_screen_bounds_global()` gives the main screen's `Rect`, so place windows relative to it.
 
 `rect.width()` and `rect.height()` return `Option<i32>` (`None` if the result would overflow).
 
-## Creating a window
+## Creating a Window
 
 ```rust,ignore
 let options = WindowOptions::new("Airspeed", starting_rect());
@@ -203,7 +203,7 @@ Window::create(&options, callbacks)
 | `decoration` | `WindowDecoration::RoundRectangle` | `RoundRectangle` (X-Plane's frame and title bar, which the user can drag and resize), `None` (no frame), `SelfDecorated` and `SelfDecoratedResizable` (you draw the frame). |
 | `layer` | `WindowLayer::FloatingWindows` | `FloatingWindows` (with X-Plane's own windows), `FlightOverlay` (below them, over the 3D view), `Modal` (in front, taking all input), `GrowlNotifications` (in front of everything, for brief notices). |
 
-`Window::create(&options, callbacks)` returns `Result<Window, WindowError>`. The `Window` is the [handle](./Glossary.md#handle): the window exists while you keep it, and dropping it destroys the window.
+`Window::create(&options, callbacks)` returns `Result<Window, WindowError>`. The `Window` is the [handle](./Glossary.md#handle). The window exists while you keep it, and dropping it destroys the window.
 
 ## Callbacks
 
@@ -220,16 +220,16 @@ A window's [callbacks](./Glossary.md#callback) go in a `WindowCallbacks`. `Windo
 | Method | Called when | Returns |
 | --- | --- | --- |
 | `new(draw)` | Every frame the window is visible. | Nothing. |
-| `on_mouse_click(callback)` | The mouse is pressed in the window, dragged, or released. Gets the position (global boxels) and a `MouseStatus`: `Down`, `Drag` or `Up`. | `true` if the window took the click. |
+| `on_mouse_click(callback)` | The mouse is pressed in the window, dragged, or released. Gets the position (global boxels) and a `MouseStatus` (`Down`, `Drag` or `Up`). | `true` if the window took the click. |
 | `on_right_click(callback)` | The same, for the right button. | `true` if taken. |
 | `on_mouse_wheel(callback)` | The mouse wheel turns over the window. Gets a `MouseWheel`. | `true` if taken. |
 | `on_cursor(callback)` | X-Plane asks which cursor to show over the window. | A `CursorStatus`. |
-| `on_key(callback)` | A key is pressed while the window has the keyboard, or the window loses the keyboard (see [The keyboard](#the-keyboard)). Gets a `KeyEvent`. | Nothing. |
-| `on_touch(callback)` | A touch zone you drew is clicked (see [Touch zones](./11_Panel_Graphics.md#touch-zones)). Gets a `TouchEvent`. | Nothing. |
+| `on_key(callback)` | A key is pressed while the window has the keyboard, or the window loses the keyboard (see [The Keyboard](#the-keyboard)). Gets a `KeyEvent`. | Nothing. |
+| `on_touch(callback)` | A touch zone you drew is clicked (see [Touch Zones](./11_Panel_Graphics.md#touch-zones)). Gets a `TouchEvent`. | Nothing. |
 
 Every callback but `on_touch` gets a `WindowRef` for the window, first. A click or wheel callback that returns `false` lets the event go through to whatever is behind the window. So does leaving the callback out.
 
-**A panic in a window callback** is caught and logged, and the event counts as not handled. If X-Plane calls one of a window's callbacks while another of the same window's callbacks is still running, the second call is skipped.
+**A panic in a window callback counts as not handling the event.** The panic is caught and logged. If X-Plane calls one of a window's callbacks while another of the same window's callbacks is still running, the second call is skipped.
 
 ## Drawing
 
@@ -238,11 +238,11 @@ Every callback but `on_touch` gets a `WindowRef` for the window, first. A click 
 let _local = TransformScope::window_local(window);
 ```
 
-The draw callback draws the whole window, every frame: X-Plane doesn't keep the last frame's drawing. Draw with Panel Graphics, which [its own chapter](./11_Panel_Graphics.md) covers in full. A window needs only a little of it:
+The draw callback draws the whole window, every frame. X-Plane doesn't keep the last frame's drawing. Draw with Panel Graphics, which [its own chapter](./11_Panel_Graphics.md) covers in full. A window needs only a little of it:
 
 - **`TransformScope::window_local(window)`** moves the origin to the window's bottom-left corner, so you draw from `(0, 0)` to `(width, height)`. Without it, `(0, 0)` is the bottom-left of X-Plane's whole desktop, not of the window ([SDK discrepancy 13](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#13-panel-graphics-origin-in-a-windows-draw-callback)). It lasts until the value is dropped, at the end of the function, so keep it in a named variable (`_local`, not `_`, which drops it straight away).
 - **`polygon(color, &vertices)`** fills a shape. Its corners are `Vertex::new(x, y)`, in `f32`.
-- **`font.draw_string(color, size, x, y, text, justification)`** draws text with its baseline at `(x, y)`. `Justification::Center` centres it on `x`.
+- **`font.draw_string(color, size, x, y, text, justification)`** draws text with its baseline at `(x, y)`. `Justification::Center` centers it on `x`.
 
 Drawing calls return a `Result`. The sample's `draw` function returns the first error, and the draw callback logs it once, not every frame.
 
@@ -250,9 +250,9 @@ Drawing calls return a `Result`. The sample's `draw` function returns the first 
 
 **Draw only in the draw callback.** Panel Graphics calls do nothing useful anywhere else.
 
-## Reaching the plugin struct
+## Reaching the Plugin Struct
 
-The window callbacks have no `*_plugin_fn` helper. The sample doesn't need one: its draw closure owns everything it uses (the font and the [dataref](./Glossary.md#dataref)), moved in with `move`.
+The window callbacks have no `*_plugin_fn` helper. The sample doesn't need one. Its draw closure owns everything it uses (the font and the [dataref](./Glossary.md#dataref)), moved in with `move`.
 
 When a callback does need the [plugin struct](./Glossary.md#plugin-struct), call [`with_state`](./Glossary.md#with_state) and handle `StateError::Busy`, as in the [Plugin State and Messages](./7_Plugin_State_and_Messages.md#reaching-the-plugin-struct) chapter:
 
@@ -272,7 +272,7 @@ When a callback does need the [plugin struct](./Glossary.md#plugin-struct), call
 })
 ```
 
-## Changing the window: `WindowRef`
+## Changing the Window: `WindowRef`
 
 `Window` gives you its methods through `WindowRef`, a small handle that doesn't own the window. You can copy a `WindowRef` (`*window`) into a closure, as the sample does for the hot key. But it's only valid while the `Window` exists, so drop anything that holds a copy first.
 
@@ -283,7 +283,7 @@ When a callback does need the [plugin struct](./Glossary.md#plugin-struct), call
 | `set_title(title)` | Change the title. |
 | `bring_to_front()`, `is_in_front()` | Bring it in front of other windows in its layer. |
 | `take_keyboard_focus()`, `has_keyboard_focus()` | Take the keyboard (see below). |
-| `set_positioning_mode(mode, monitor)` | Where it goes: `Free` (normal), `CenterOnMonitor`, `FullScreenOnMonitor`, `FullScreenOnAllMonitors`, `PopOut` or `VR`. `monitor` is `None` for the main one. |
+| `set_positioning_mode(mode, monitor)` | Where it goes, one of `Free` (normal), `CenterOnMonitor`, `FullScreenOnMonitor`, `FullScreenOnAllMonitors`, `PopOut` or `VR`. `monitor` is `None` for the main one. |
 | `is_popped_out()`, `geometry_os()`, `set_geometry_os(rect)` | A popped-out window's position, in the operating system's pixels. |
 | `is_in_vr()`, `vr_size()`, `set_vr_size(width, height)` | A window in VR. |
 | `set_gravity(gravity)` | How it moves when X-Plane's window is resized. |
@@ -297,11 +297,11 @@ window.set_positioning_mode(WindowPositioningMode::Free, None);
 
 **[Pop-out windows](./Glossary.md#pop-out-window)** become windows of the operating system, which the user can move to another monitor, outside X-Plane's window.
 
-**VR:** `WindowPositioningMode::VR` puts the window in the VR world. xplm-oxide's VR support hasn't been tried with a headset yet.
+**VR support hasn't been tried with a headset yet.** `WindowPositioningMode::VR` puts the window in the VR world.
 
-**Gravity** says which edges of X-Plane's window yours stays attached to when X-Plane's window is resized. The default, `WindowGravity::TOP_LEFT`, keeps it the same distance from the top-left corner. It only acts when X-Plane's window changes size.
+**Gravity** says which edges of X-Plane's window yours stays attached to when X-Plane's window is resized. The default, `WindowGravity::TOP_LEFT`, keeps it the same distance from the top-left corner. It acts only when X-Plane's window changes size.
 
-## Screens and monitors
+## Screens and Monitors
 
 | Function | Returns |
 | --- | --- |
@@ -311,7 +311,7 @@ window.set_positioning_mode(WindowPositioningMode::Free, None);
 | `get_screen_size()` | X-Plane's main window size, in pixels. |
 | `get_mouse_location_global()` | The mouse position, in global boxels. |
 
-## The keyboard
+## The Keyboard
 
 Keys go to X-Plane (as its key [commands](./Glossary.md#command)), unless a window has the **[keyboard focus](./Glossary.md#keyboard-focus)**. Then they go to that window's `on_key` callback instead, and X-Plane's key commands don't work. Take the focus only while the user is typing, and give it back with `release_keyboard_focus()`.
 
@@ -332,7 +332,7 @@ A `KeyEvent` has the character (`key`, a byte), the key itself (`virtual_key`, a
 
 **Mouse events carry no modifier keys.** To know whether Shift was held during a click, ask with `get_modifier_keys()`.
 
-### Hot keys
+### Hot Keys
 
 ```rust,ignore
 match HotKey::register(
@@ -345,13 +345,13 @@ match HotKey::register(
 }
 ```
 
-A **hot key** runs a closure when a key combination is pressed, whichever window has the keyboard. `HotKey::register(key, flags, description, closure)` returns a `HotKey` handle; dropping it unregisters the hot key.
+A **hot key** runs a closure when a key combination is pressed, whichever window has the keyboard. `HotKey::register(key, flags, description, closure)` returns a `HotKey` handle. Dropping it unregisters the hot key.
 
-**Include `KeyFlags::DOWN` in the flags.** X-Plane compares the flags with the whole key event, including whether the key went down or up. With `KeyFlags::SHIFT` alone, the hot key only fires on the repeats X-Plane sends while the key is held, so a quick press does nothing ([SDK discrepancy 20](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#20-a-hot-keys-flags-must-include-xplm_downflag)).
+**Include `KeyFlags::DOWN` in the flags.** X-Plane compares the flags with the whole key event, including whether the key went down or up. With `KeyFlags::SHIFT` alone, the hot key fires only on the repeats X-Plane sends while the key is held, so a quick press does nothing ([SDK discrepancy 20](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#20-a-hot-keys-flags-must-include-xplm_downflag)).
 
-The user can't see or change your hot key in X-Plane's keyboard settings: those list commands only. For a key the user can choose, [create a command](./5_Commands.md#creating-a-command) instead, and let them assign a key to it.
+The user can't see or change your hot key in X-Plane's keyboard settings, which list commands only. For a key the user can choose, [create a command](./5_Commands.md#creating-a-command) instead, and let them assign a key to it.
 
-### Key sniffers
+### Key Sniffers
 
 A **key sniffer** sees every key press before X-Plane acts on it, and can stop it:
 
@@ -369,13 +369,13 @@ match KeySniffer::register(SniffOrder::AfterWindows, |key| {
 
 `SniffOrder::AfterWindows` sees only keys that no window took. `BeforeWindows` sees every key first, even those typed into a window that has the keyboard. The [SDK](./Glossary.md#sdk) says to almost always sniff after the windows. The closure gets a `SniffedKey`, with the same `key`, `flags` and `virtual_key` as a `KeyEvent`. Return `SniffResult::PassOn` to let the key through, or `SniffResult::Consume` to stop it. Stopping keys takes them away from X-Plane and other plugins, so do it rarely.
 
-## The mouse wheel
+## The Mouse Wheel
 
-`on_mouse_wheel` gets a `MouseWheel`: the position, which wheel (`0` vertical, `1` horizontal), and how many clicks it turned.
+`on_mouse_wheel` gets a `MouseWheel`. It has the position, which wheel (`0` vertical, `1` horizontal), and how many clicks it turned.
 
-**Sideways scrolling doesn't work on macOS.** X-Plane 12.4.4 passes sideways scrolling (a trackpad swipe, or Shift + wheel) to plugin windows as the vertical wheel with 0 clicks, so neither the direction nor the amount arrives. A horizontal wheel event never arrives ([SDK discrepancy 12](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#12-mouse-wheel-and-modifiers-in-plugin-windows)). A mouse with a real horizontal wheel, and Windows and Linux, haven't been tried.
+**Sideways scrolling doesn't work on macOS.** X-Plane 12.4.4 passes sideways scrolling (a trackpad swipe, or Shift + wheel) to plugin windows as the vertical wheel with 0 clicks. Neither the direction nor the amount arrives. A horizontal wheel event never arrives ([SDK discrepancy 12](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#12-mouse-wheel-and-modifiers-in-plugin-windows)). A mouse with a real horizontal wheel, and Windows and Linux, haven't been tried.
 
-## Removing the window
+## Removing the Window
 
 ```rust,ignore
 fn plugin_stop(&mut self) {
@@ -388,6 +388,6 @@ fn plugin_stop(&mut self) {
 Dropping a `Window` destroys it, and dropping a `HotKey` or `KeySniffer` unregisters it. Two rules:
 
 - **Drop what uses a `WindowRef` before the window.** The hot key's closure holds a copy of the window's `WindowRef`, so it goes first. The sample also declares `hot_key` before `window` in the struct, because Rust drops a struct's fields in the order they're declared.
-- **Don't drop a window, hot key or key sniffer inside its own callback.** Its callbacks are still running then, so they're leaked rather than freed. Hide the window instead, or drop it later, e.g. from a [flight loop](./Glossary.md#flight-loop).
+- **Don't drop a window, hot key or key sniffer inside its own callback.** Its callbacks are still running then, so they're leaked rather than freed. Hide the window instead, or drop it later, for example from a [flight loop](./Glossary.md#flight-loop).
 
 So far, windows and keys have been tried in X-Plane only on macOS.
