@@ -36,8 +36,8 @@ const LABEL_RAISE: f32 = 10.0;
 const SCREEN_BACKGROUND: Color = Color::from_rgba8(10, 20, 40, 255);
 const BUG_COLOR: Color = Color::from_rgba8(255, 0, 255, 255);
 const BUTTON: Color = Color::from_rgba8(70, 70, 80, 255);
-/// The bezel's grey, as a fraction of full brightness, before X-Plane's lighting.
-const BEZEL_GREY: f32 = 0.3;
+/// The bezel's gray, as a fraction of full brightness, before X-Plane's lighting.
+const BEZEL_GRAY: f32 = 0.3;
 
 #[xplm_plugin(
     name = "Avionics Plugin in Rust",
@@ -176,16 +176,16 @@ fn draw_screen(font: &Font, knots: f32, bug: i32) -> Result<(), String> {
 /// The bezel: a frame, black behind the screen, and the two buttons. In bezel texels.
 fn draw_bezel(font: &Font, light: BezelLight) -> Result<(), String> {
     let (width, height) = BEZEL;
-    // X-Plane says how the cockpit is lit; scale the frame's grey by it.
+    // X-Plane says how the cockpit is lit; scale the frame's gray by it.
     let frame = Color::rgba(
-        BEZEL_GREY * light.red,
-        BEZEL_GREY * light.green,
-        BEZEL_GREY * light.blue,
+        BEZEL_GRAY * light.red,
+        BEZEL_GRAY * light.green,
+        BEZEL_GRAY * light.blue,
         1.0,
     );
     fill(frame, Rect::new(0, height, width, 0))?;
 
-    // Black under the screen, so the screen's colours show as drawn.
+    // Black under the screen, so the screen's colors show as drawn.
     let (screen_width, screen_height) = SCREEN;
     let (left, bottom) = SCREEN_OFFSET;
     fill(

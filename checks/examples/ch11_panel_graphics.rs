@@ -14,7 +14,7 @@ const WIDTH: i32 = 240;
 const HEIGHT: i32 = 280;
 const MARGIN: i32 = 100;
 
-/// The dial: its centre and radius, in the gauge's own coordinates (bottom-left is 0, 0).
+/// The dial: its center and radius, in the gauge's own coordinates (bottom-left is 0, 0).
 const CENTER_X: f32 = 120.0;
 const CENTER_Y: f32 = 170.0;
 const RADIUS: f32 = 100.0;
@@ -30,11 +30,11 @@ const TICK_LENGTH: f32 = 12.0;
 const RING_SEGMENTS: u16 = 64;
 const LINE_WIDTH: f32 = 2.0;
 
-/// The needle: half its width at the centre, and how far short of the ring its tip stops.
+/// The needle: half its width at the center, and how far short of the ring its tip stops.
 const NEEDLE_HALF_WIDTH: f32 = 4.0;
 const NEEDLE_GAP: f32 = 8.0;
 
-/// The readout, under the centre.
+/// The readout, under the center.
 const READOUT_SIZE: f32 = 24.0;
 const READOUT_DROP: f32 = 50.0;
 
@@ -151,7 +151,7 @@ fn draw_gauge(window: WindowRef, font: &Font, knots: f32, show_kmh: bool) -> Res
 
 /// The ring, the ticks, the needle and the readout.
 fn draw_dial(font: &Font, knots: f32, show_kmh: bool) -> Result<(), String> {
-    // The ring: a closed loop through points around the centre.
+    // The ring: a closed loop through points around the center.
     let ring: Vec<Vertex> = (0..RING_SEGMENTS)
         .map(|step| {
             let angle = TAU * f32::from(step) / f32::from(RING_SEGMENTS);
@@ -242,7 +242,7 @@ fn draw_button(font: &Font, show_kmh: bool) -> Result<(), String> {
     .map_err(|err| err.to_string())
 }
 
-/// The point at `angle` radians (counterclockwise from the right) and `distance` from the centre.
+/// The point at `angle` radians (counterclockwise from the right) and `distance` from the center.
 fn point_at(angle: f32, distance: f32) -> Vertex {
     Vertex::new(
         CENTER_X + distance * angle.cos(),

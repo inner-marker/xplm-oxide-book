@@ -1,22 +1,22 @@
 # Avionics Devices
 
-An [avionics device](./Glossary.md#avionics-device) is a cockpit screen: a GPS, a PFD, a CDU. X-Plane draws it on the aircraft's 3D panel, and in a pop-up window the user can move around or pop out. A plugin can draw over X-Plane's own devices, such as the G1000, or create a device of its own, drawn with [Panel Graphics](./11_Panel_Graphics.md).
+An [avionics device](./Glossary.md#avionics-device) is a cockpit screen, such as a GPS, a PFD or a CDU. X-Plane draws it on the aircraft's 3D panel, and in a pop-up window the user can move around or pop out. A plugin can draw over X-Plane's own devices, such as the G1000, or create a device of its own, drawn with [Panel Graphics](./11_Panel_Graphics.md).
 
 This chapter's sample creates a small device that shows the airspeed and a speed bug, with two buttons on its [bezel](./Glossary.md#bezel). The library's matching example is [`ex22_avionics`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex22_avionics.rs), which also draws over the G1000 PFD and binds its device to a 3D object.
 
-## Which X-Plane
+## Which X-Plane Version
 
 | Part | Needs |
 | --- | --- |
 | `DeviceId`, `AvionicsRef::built_in` | Any X-Plane 12 |
-| The pop-up and state methods of `AvionicsRef` (`set_popup_visible`, `pop_out`, `brightness_rheo`, …) | X-Plane 12.1.0 (`xplm410`) |
-| `DeviceId::Mcdu3` | X-Plane 12.4.0 (`xplm430`) |
-| Creating devices (`AvionicsDevice`), customising X-Plane's (`CustomizedAvionics`), their [callbacks](./Glossary.md#callback), binding to objects, VR | X-Plane 12.4.4 (`xplm440`) |
-| Synthetic vision and map displays (`SvtDisplay`, `MapDisplay`) | X-Plane 12.4.4 (`xplm440`) |
+| The pop-up and state methods of `AvionicsRef` (`set_popup_visible`, `pop_out`, `brightness_rheo`, …) | X-Plane 12.1.0 (XPLM 4.1, `xplm410`) |
+| `DeviceId::Mcdu3` | X-Plane 12.4.0 (XPLM 4.3, `xplm430`) |
+| Creating devices (`AvionicsDevice`), customizing X-Plane's (`CustomizedAvionics`), their [callbacks](./Glossary.md#callback), binding to objects, VR | X-Plane 12.4.4 (XPLM 4.4, `xplm440`) |
+| Synthetic vision and map displays (`SvtDisplay`, `MapDisplay`) | X-Plane 12.4.4 (XPLM 4.4, `xplm440`) |
 
 All these [features](./Glossary.md#cargo-feature) are on by default. Drawing uses Panel Graphics, which needs X-Plane 12.4.4 anyway.
 
-## The code
+## The Code
 
 ```rust,no_run
 use std::cell::Cell;
@@ -56,8 +56,8 @@ const LABEL_RAISE: f32 = 10.0;
 const SCREEN_BACKGROUND: Color = Color::from_rgba8(10, 20, 40, 255);
 const BUG_COLOR: Color = Color::from_rgba8(255, 0, 255, 255);
 const BUTTON: Color = Color::from_rgba8(70, 70, 80, 255);
-/// The bezel's grey, as a fraction of full brightness, before X-Plane's lighting.
-const BEZEL_GREY: f32 = 0.3;
+/// The bezel's gray, as a fraction of full brightness, before X-Plane's lighting.
+const BEZEL_GRAY: f32 = 0.3;
 
 #[xplm_plugin(
     name = "Avionics Plugin in Rust",
@@ -196,16 +196,16 @@ fn draw_screen(font: &Font, knots: f32, bug: i32) -> Result<(), String> {
 /// The bezel: a frame, black behind the screen, and the two buttons. In bezel texels.
 fn draw_bezel(font: &Font, light: BezelLight) -> Result<(), String> {
     let (width, height) = BEZEL;
-    // X-Plane says how the cockpit is lit; scale the frame's grey by it.
+    // X-Plane says how the cockpit is lit; scale the frame's gray by it.
     let frame = Color::rgba(
-        BEZEL_GREY * light.red,
-        BEZEL_GREY * light.green,
-        BEZEL_GREY * light.blue,
+        BEZEL_GRAY * light.red,
+        BEZEL_GRAY * light.green,
+        BEZEL_GRAY * light.blue,
         1.0,
     );
     fill(frame, Rect::new(0, height, width, 0))?;
 
-    // Black under the screen, so the screen's colours show as drawn.
+    // Black under the screen, so the screen's colors show as drawn.
     let (screen_width, screen_height) = SCREEN;
     let (left, bottom) = SCREEN_OFFSET;
     fill(
@@ -307,18 +307,18 @@ impl Plugin for AvionicsPlugin {
 }
 ```
 
-In X-Plane, a pop-up called "Speed Display" opens: a dark screen showing the airspeed (`0 kt` on the ground) and, in magenta, `bug 90 kt`, inside a grey frame with **-** and **+** buttons under the screen. Click them and the bug moves by 5 knots; the cursor turns into a hand over them. Close the pop-up, and **Plugins → Speed Display → Show or hide the pop-up** opens it again.
+In X-Plane, a pop-up called "Speed Display" opens. It has a dark screen showing the airspeed (`0 kt` on the ground) and, in magenta, `bug 90 kt`. The screen sits inside a gray frame with **-** and **+** buttons under it. Click them and the bug moves by 5 knots. The cursor turns into a hand over them. Close the pop-up, and **Plugins → Speed Display → Show or hide the pop-up** opens it again.
 
-## Screen and bezel
+## Screen and Bezel
 
 A device has two parts, each drawn by its own callback:
 
 - The **screen**, the display itself. The sample's is 240 by 160.
-- The **bezel**, the frame around it, with its buttons and knobs. It's only drawn in the pop-up: in a 3D cockpit, the aircraft's model is the frame.
+- The **bezel**, the frame around it, with its buttons and knobs. It's drawn only in the pop-up. In a 3D cockpit, the aircraft's model is the frame.
 
 **Their coordinates are [texels](./Glossary.md#texel)** (pixels of the device's own picture), with (0, 0) at the bottom-left corner and y up. The screen's callback measures from the screen's corner, the bezel's from the bezel's. No transform is needed, unlike a [window](./11_Panel_Graphics.md#coordinates). X-Plane scales the device to fit its pop-up, so always draw at the device's own size.
 
-**Paint the bezel black behind the screen.** The screen seems to be blended with what the bezel drew under it: when `ex22_avionics` first ran with a grey bezel, its dark blue screen showed as a grey close to the bezel's. On black, the screen's colours show as drawn.
+**Paint the bezel black behind the screen.** The screen seems to be blended with what the bezel drew under it. When `ex22_avionics` first ran with a gray bezel, its dark blue screen showed as a gray close to the bezel's. On black, the screen's colors show as drawn.
 
 ```rust,ignore
 let mut options = DeviceOptions::new(DEVICE_ID, DEVICE_NAME, SCREEN);
@@ -326,11 +326,11 @@ options.bezel_size = BEZEL;
 options.screen_offset = SCREEN_OFFSET;
 ```
 
-`DeviceOptions::new(id, name, screen_size)` describes the device. Its fields:
+`DeviceOptions::new(id, name, screen_size)` describes the device. It has these fields:
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `id` | (given) | The device's ID: what an aircraft's OBJ names with `ATTR_cockpit_device` to show it. 1 to 64 bytes, no spaces, not used by another device. |
+| `id` | (given) | The device's ID, which an aircraft's OBJ names with `ATTR_cockpit_device` to show it. 1 to 64 bytes, no spaces, not used by another device. |
 | `name` | (given) | The name X-Plane shows for it. |
 | `screen_size` | (given) | The screen's width and height. |
 | `bezel_size` | the screen's size | The bezel's width and height. At least the screen's size plus its offset. |
@@ -338,33 +338,33 @@ options.screen_offset = SCREEN_OFFSET;
 | `draw_on_demand` | `false` | Draw the screen only when you ask (`needs_drawing()`), instead of every frame. |
 | `window_with_chrome` | `false` | Put the pop-up's close and pop-out buttons outside the bezel, not over it. |
 
-## Creating the device
+## Creating the Device
 
-`AvionicsDevice::create(&options, callbacks)` returns `Result<AvionicsDevice, AvionicsError>`. The `AvionicsDevice` is the [handle](./Glossary.md#handle): dropping it destroys the device.
+`AvionicsDevice::create(&options, callbacks)` returns `Result<AvionicsDevice, AvionicsError>`. The `AvionicsDevice` is the [handle](./Glossary.md#handle). Dropping it destroys the device.
 
 The callbacks go in a `DeviceCallbacks`. `DeviceCallbacks::new(screen)` takes the screen's draw callback, which every device needs. The rest are added with methods:
 
 | Method | Called | Returns |
 | --- | --- | --- |
 | `new(screen)` | Every frame (or on demand), to draw the screen. X-Plane doesn't clear it between calls, so draw all of it. | Nothing. |
-| `draw_bezel(callback)` | To draw the bezel, while the pop-up is visible. Gets a `BezelLight`: the ambient light's `red`, `green` and `blue`, 0 to 1, to tint the bezel with. | Nothing. |
-| `brightness(callback)` | To decide the screen's brightness in the 3D cockpit. Gets `BrightnessInputs`: the brightness knob's setting (`rheostat`), the brightness that keeps the screen readable in the current light (`ambient`, what a screen with a light sensor would use), and the bus voltage (`bus_volts_ratio`). | 0.0 to 1.0. Without it, X-Plane decides. |
+| `draw_bezel(callback)` | To draw the bezel, while the pop-up is visible. Gets a `BezelLight`, the ambient light's `red`, `green` and `blue` (0 to 1), to tint the bezel with. | Nothing. |
+| `brightness(callback)` | To decide the screen's brightness in the 3D cockpit. Gets `BrightnessInputs`. They're the brightness knob's setting (`rheostat`), the brightness that keeps the screen readable in the current light (`ambient`, what a screen with a light sensor would use), and the bus voltage (`bus_volts_ratio`). | 0.0 to 1.0. Without it, X-Plane decides. |
 | `on_screen_click`, `on_bezel_click` | The mouse is pressed, dragged or released on the screen or bezel. | `true` if the device took the click. |
 | `on_screen_right_click`, `on_bezel_right_click` | The same, for the right button. | `true` if taken. |
 | `on_screen_wheel`, `on_bezel_wheel` | The mouse wheel turns. Gets a `MouseWheel`. | `true` if taken. |
 | `on_screen_cursor`, `on_bezel_cursor` | X-Plane asks which cursor to show. | A `CursorStatus`. |
 | `on_key` | A key is pressed while the device has the [keyboard focus](./Glossary.md#keyboard-focus), or the device loses the focus. Gets a `KeyEvent`. | `true` if taken. |
-| `on_touch` | A touch zone you drew with `TouchAction::Identifier` is clicked (see [Touch zones](./11_Panel_Graphics.md#touch-zones)). | Nothing. |
+| `on_touch` | A touch zone you drew with `TouchAction::Identifier` is clicked (see [Touch Zones](./11_Panel_Graphics.md#touch-zones)). | Nothing. |
 
 Each callback gets an `AvionicsRef` for the device first. Positions are in the screen's or the bezel's texels.
 
 **Returning `false` from a click passes it on.** The sample's bezel callback returns `false` when the click misses its buttons, so X-Plane can use it (to drag the pop-up, say).
 
-**State shared between callbacks:** the callbacks are separate [closures](./Glossary.md#closure), and none of them gets the [plugin struct](./Glossary.md#plugin-struct). The sample shares the speed bug between the click callback, which changes it, and the screen callback, which draws it, through an `Rc<Cell<i32>>`, as in [Panel Graphics](./11_Panel_Graphics.md#touch-zones). The font is shared the same way, as an `Rc<Font>`. To reach the plugin struct, call [`with_state`](./Glossary.md#with_state).
+**No device callback gets the [plugin struct](./Glossary.md#plugin-struct).** The callbacks are separate [closures](./Glossary.md#closure), so they share state in other ways. The sample shares the speed bug between the click callback, which changes it, and the screen callback, which draws it, through an `Rc<Cell<i32>>`, as in [Panel Graphics](./11_Panel_Graphics.md#touch-zones). The font is shared the same way, as an `Rc<Font>`. To reach the plugin struct, call [`with_state`](./Glossary.md#with_state).
 
-**A panic in a callback** is caught and logged, and never reaches X-Plane. If X-Plane calls one of a device's callbacks while another of them is still running (a [re-entrant call](./Glossary.md#re-entrant-call)), the second call is skipped.
+**A panic in a callback never reaches X-Plane.** It's caught and logged. If X-Plane calls one of a device's callbacks while another of them is still running (a [re-entrant call](./Glossary.md#re-entrant-call)), the second call is skipped.
 
-## Enable and disable
+## Enable and Disable
 
 ```rust,ignore
 fn plugin_disable(&mut self) {
@@ -373,15 +373,15 @@ fn plugin_disable(&mut self) {
 }
 ```
 
-**Create devices in `plugin_enable` and drop them in `plugin_disable`,** not in `plugin_start` and `plugin_stop`. When the user disables a plugin, X-Plane stops calling its callbacks, but keeps its devices: a device kept while disabled stays on screen as a frozen picture that doesn't respond. The sample makes its font in `plugin_start` (it shows nothing, so it can stay) and its device in `plugin_enable`.
+**Create devices in `plugin_enable` and drop them in `plugin_disable`,** not in `plugin_start` and `plugin_stop`. When the user disables a plugin, X-Plane stops calling its callbacks, but keeps its devices. A device kept while disabled stays on screen as a frozen picture that doesn't respond. The sample makes its font in `plugin_start` (it shows nothing, so it can stay) and its device in `plugin_enable`.
 
 The menu [handler](./Glossary.md#handler) reaches the device through the plugin struct (`self.device`), so it never holds on to a device that's gone.
 
 **Don't drop a device inside one of its own callbacks.** The device is destroyed, but its callbacks are leaked (kept in memory for good) rather than freed while they're running. Drop it from `plugin_disable`, a menu handler or a [flight loop](./Glossary.md#flight-loop) instead.
 
-## The pop-up and the device's state
+## The Pop-up and the Device's State
 
-`AvionicsDevice` works as an `AvionicsRef` (it derefs to one), which has the pop-up and state methods. All need X-Plane 12.1.0.
+`AvionicsDevice` works as an `AvionicsRef` (it derefs to one), which has the pop-up and state methods. All need X-Plane 12.1.0 (XPLM 4.1, the `xplm410` feature, on by default).
 
 | Method | Does |
 | --- | --- |
@@ -391,22 +391,22 @@ The menu [handler](./Glossary.md#handler) reaches the device through the plugin 
 | `geometry_os()`, `set_geometry_os(rect)` | A popped-out pop-up's place, in the operating system's pixels. |
 | `take_keyboard_focus()`, `has_keyboard_focus()` | Send keys to the device's `on_key` (only while its pop-up is visible). |
 | `brightness_rheo()`, `set_brightness_rheo(ratio)` | The brightness knob the device follows, 0 to 1. |
-| `bus_volts_ratio()` | The electrical bus voltage, as a ratio of normal; `None` if the aircraft doesn't use the device. |
+| `bus_volts_ratio()` | The electrical bus voltage, as a ratio of normal. `None` if the aircraft doesn't use the device. |
 | `cursor_position()` | Where the mouse is on the screen, if it's over it. |
 | `is_bound()` | Whether the current aircraft shows the device. |
 | `needs_drawing()` | Ask for a redraw, for a device made with `draw_on_demand`. |
 
 Some of these behave unexpectedly in X-Plane 12.4.4:
 
-- **No SDK call brings a popped-out device back.** Hide its pop-up and show it again: it comes back inside X-Plane's window. `set_geometry` doesn't do it.
+- **No SDK call brings a popped-out device back.** Hide its pop-up and show it again, and it comes back inside X-Plane's window. `set_geometry` doesn't do it.
 - **`geometry()` reads all zeros while the device is popped out.** Use `geometry_os()` then.
 - **`brightness_rheo()` read 0** for a built-in device the aircraft doesn't use, whatever had been set.
 
 These are in the library's [avionics source](https://github.com/inner-marker/xplm-oxide/blob/master/src/wrappers/xplmwrap_display/avionics.rs), not yet in its list of [SDK](./Glossary.md#sdk) discrepancies.
 
-## X-Plane's own devices
+## X-Plane's Own Devices
 
-`AvionicsRef::built_in(DeviceId)` gives a handle to one of X-Plane's devices, without changing it. `DeviceId` lists them: the GNS 430 and 530, the G1000 PFDs and MFD, the CDUs, the Primus displays and the Airbus MCDUs, pilot and copilot.
+`AvionicsRef::built_in(DeviceId)` gives a handle to one of X-Plane's devices, without changing it. `DeviceId` lists them. They include the GNS 430 and 530, the G1000 PFDs and MFD, the CDUs, the Primus displays and the Airbus MCDUs, pilot and copilot.
 
 ```rust,ignore
 fn built_in_state() {
@@ -421,7 +421,7 @@ fn built_in_state() {
 }
 ```
 
-### Drawing over them
+### Drawing over Them
 
 `CustomizedAvionics::register(device_id, callbacks)` adds your drawing and input to one of X-Plane's devices:
 
@@ -451,7 +451,7 @@ fn customize_pfd() -> Result<CustomizedAvionics, AvionicsError> {
 }
 ```
 
-`BuiltInCallbacks::new()` starts with no callbacks. Add:
+`BuiltInCallbacks::new()` starts with no callbacks. Add any of these:
 
 - `draw_before(callback)`, called before X-Plane draws the screen. Return `BuiltInDrawing::Draw` to let X-Plane draw as usual, or `BuiltInDrawing::Suppress` to stop it, leaving only your drawing.
 - `draw_after(callback)`, called after X-Plane draws, to draw over it.
@@ -468,7 +468,7 @@ Dropping the `CustomizedAvionics` gives the device back to X-Plane. As with your
 
 The fragment shows on the pilot's G1000 PFD, so fly an aircraft that has one, such as the Cessna 172 with the G1000.
 
-## Showing a device on a 3D object
+## Showing a Device on a 3D Object
 
 An aircraft shows a device where its OBJ file marks screen triangles with `ATTR_cockpit_device` and the device's ID. A plugin can also show its device on an object it loads itself:
 
@@ -492,23 +492,23 @@ fn bind_to_object(device: &mut AvionicsDevice) {
 }
 ```
 
-- `bind_object(object)` takes the loaded object, and shows the device on the triangles marked with its ID. The device owns the object from then on: `unbind_object(index)` gives it back, and dropping the device unloads it.
-- On failure, the object comes back in the error (`err.object`), with `err.error` saying why: `NoMatchingScreen` if the OBJ has no screen with the device's ID, or `AlreadyBound`.
-- **For clicks on the object to reach the device,** the OBJ also needs an `ATTR_manip_device` manipulator over the screen. The cursor over it comes from `on_screen_cursor`; the one the OBJ names isn't shown.
+- `bind_object(object)` takes the loaded object, and shows the device on the triangles marked with its ID. The device owns the object from then on. `unbind_object(index)` gives it back, and dropping the device unloads it.
+- On failure, the object comes back in the error (`err.object`), with `err.error` saying why. It's `NoMatchingScreen` if the OBJ has no screen with the device's ID, or `AlreadyBound`.
+- **For clicks on the object to reach the device,** the OBJ also needs an `ATTR_manip_device` manipulator over the screen. The cursor over it comes from `on_screen_cursor`, and the one the OBJ names isn't shown.
 - To see the object, draw it with an [instance](./23_3D_Objects.md#instances).
 
 `ex22_avionics` does all of this, with its own [`screen.obj`](https://github.com/inner-marker/xplm-oxide/tree/master/examples/ex22_avionics_assets), which shows how to write the two attributes.
 
 ## VR
 
-`set_mapped_to_vr(true)` moves a device's pop-up into a floating window in VR, and `set_mapped_to_vr(false)` brings it back; `is_mapped_to_vr()` reads it. Mapping it to VR un-pops it, and popping it out unmaps it. These are methods of `AvionicsDevice`, so only for devices you create. Unless VR is running, the call does nothing and X-Plane logs a warning. **The library hasn't tried this with a headset.**
+**VR support for devices hasn't been tried with a headset.** `set_mapped_to_vr(true)` moves a device's pop-up into a floating window in VR, and `set_mapped_to_vr(false)` brings it back. `is_mapped_to_vr()` reads it. Mapping it to VR un-pops it, and popping it out unmaps it. These are methods of `AvionicsDevice`, so they work only for devices you create. Unless VR is running, the call does nothing and X-Plane logs a warning.
 
-## Synthetic vision and maps
+## Synthetic Vision and Maps
 
 X-Plane can draw two complex displays for you, onto a device's screen:
 
-- **`SvtDisplay`:** synthetic vision, a 3D view of the terrain ahead, as on a G1000 PFD.
-- **`MapDisplay`:** a moving map of terrain, water, weather and airports, for a navigation display.
+- **`SvtDisplay`** draws synthetic vision, a 3D view of the terrain ahead, as on a G1000 PFD.
+- **`MapDisplay`** draws a moving map of terrain, water, weather and airports, for a navigation display.
 
 Make them **outside draw callbacks** (in `plugin_enable`, say), and keep them while you draw:
 
@@ -539,15 +539,15 @@ fn draw_displays(svt: &SvtDisplay, map: &MapDisplay) {
 }
 ```
 
-- `SvtDisplay::new(side, pixels_per_degree)` follows the pilot's or copilot's instruments (`SvtSide`). `pixels_per_degree` is the scale: with the same scale, a larger rectangle shows more of the world, not a closer view.
-- `svt.draw_in(features, rect, overrides)` draws the `SvtFeatures` you choose (terrain, runways, obstacles, traffic, the flight path and more, or `ALL_LAYERS`). `overrides` (an `SvtOverrides`) replaces values X-Plane would take from the aircraft (pitch, roll, heading and more) for this draw; pass `None` to use the aircraft's own.
-- `map.draw_in(&view, overrides)` draws the `MapDisplayLayers` in `view.rect`. Weather radar and terrain warnings (EGPWS) can't be drawn together, and only one of `NEXRAD`, `CLOUDS` and `COLOR_IR` can be shown at a time; airport layouts show only when zoomed in close. `MapOverrides` sets the centre, range and orientation; without it, the map follows the aircraft and its range knob.
-- `map.project(&view, overrides, latitude, longitude)` says where a place is on the map, to draw a symbol there; `unproject` does the reverse, for clicks.
+- `SvtDisplay::new(side, pixels_per_degree)` follows the pilot's or copilot's instruments (`SvtSide`). `pixels_per_degree` is the scale. With the same scale, a larger rectangle shows more of the world, not a closer view.
+- `svt.draw_in(features, rect, overrides)` draws the `SvtFeatures` you choose (terrain, runways, obstacles, traffic, the flight path and more, or `ALL_LAYERS`). `overrides` (an `SvtOverrides`) replaces values X-Plane would take from the aircraft (pitch, roll, heading and more) for this draw. Pass `None` to use the aircraft's own.
+- `map.draw_in(&view, overrides)` draws the `MapDisplayLayers` in `view.rect`. Weather radar and terrain warnings (EGPWS) can't be drawn together, and only one of `NEXRAD`, `CLOUDS` and `COLOR_IR` can be shown at a time. Airport layouts show only when zoomed in close. `MapOverrides` sets the center, range and orientation. Without it, the map follows the aircraft and its range knob.
+- `map.project(&view, overrides, latitude, longitude)` says where a place is on the map, to draw a symbol there. `unproject` does the reverse, for clicks.
 - **Both draw nothing until X-Plane has loaded their terrain,** which takes a moment after they're made. Each keeps its own terrain, so make one per view.
-- Neither needs a transform: each sets up its own projection inside `rect`.
+- Neither needs a transform. Each sets up its own projection inside `rect`.
 
 No library example uses them, and the fragments haven't been run in X-Plane.
 
-## What hasn't been tried
+## What Hasn't Been Tried
 
 `ex22_avionics` has been run in X-Plane 12.4.4 on macOS (everything but VR). This chapter's sample and fragments have been compiled, not run. Avionics haven't been tried on Windows or Linux. Browser (web page) content for devices isn't wrapped.

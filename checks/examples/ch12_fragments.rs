@@ -59,7 +59,7 @@ fn more_controls(window: &Widget) -> Result<(), WidgetError> {
         .style(SubWindowStyle::Panel)
         .create(window)?;
     let save = Button::push("Save", Rect::new(110, 240, 200, 220)).create(window)?;
-    // Grey the button out until there's something to save.
+    // Gray the button out until there's something to save.
     save.set_enabled(false)
 }
 

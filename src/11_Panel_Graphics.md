@@ -1,12 +1,12 @@
 # Panel Graphics
 
-Panel Graphics is X-Plane's drawing API for plugin windows and cockpit screens: shapes, lines, text and images. [Windows](./9_Windows.md) used a little of it. This chapter covers the rest, around a sample that draws an airspeed gauge.
+[Panel Graphics](./Glossary.md#panel-graphics) is X-Plane's drawing API for plugin windows and cockpit screens. It draws shapes, lines, text and images. [Windows](./9_Windows.md) used a little of it. This chapter covers the rest, around a sample that draws an airspeed gauge.
 
-**Panel Graphics needs X-Plane 12.4.4** (XPLM 4.4, the `xplm440` [feature](./Glossary.md#cargo-feature), on by default). xplm-oxide doesn't wrap X-Plane's older OpenGL drawing, so it's the only way to draw with xplm-oxide.
+**Panel Graphics needs X-Plane 12.4.4** (XPLM 4.4, the `xplm440` [feature](./Glossary.md#cargo-feature), on by default). `xplm-oxide` doesn't wrap X-Plane's older OpenGL drawing, so it's the only way to draw with `xplm-oxide`.
 
 The library's matching example is [`ex12_panel_graphics`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex12_panel_graphics.rs).
 
-## The code
+## The Code
 
 ```rust,no_run
 use std::cell::Cell;
@@ -24,7 +24,7 @@ const WIDTH: i32 = 240;
 const HEIGHT: i32 = 280;
 const MARGIN: i32 = 100;
 
-/// The dial: its centre and radius, in the gauge's own coordinates (bottom-left is 0, 0).
+/// The dial: its center and radius, in the gauge's own coordinates (bottom-left is 0, 0).
 const CENTER_X: f32 = 120.0;
 const CENTER_Y: f32 = 170.0;
 const RADIUS: f32 = 100.0;
@@ -40,11 +40,11 @@ const TICK_LENGTH: f32 = 12.0;
 const RING_SEGMENTS: u16 = 64;
 const LINE_WIDTH: f32 = 2.0;
 
-/// The needle: half its width at the centre, and how far short of the ring its tip stops.
+/// The needle: half its width at the center, and how far short of the ring its tip stops.
 const NEEDLE_HALF_WIDTH: f32 = 4.0;
 const NEEDLE_GAP: f32 = 8.0;
 
-/// The readout, under the centre.
+/// The readout, under the center.
 const READOUT_SIZE: f32 = 24.0;
 const READOUT_DROP: f32 = 50.0;
 
@@ -161,7 +161,7 @@ fn draw_gauge(window: WindowRef, font: &Font, knots: f32, show_kmh: bool) -> Res
 
 /// The ring, the ticks, the needle and the readout.
 fn draw_dial(font: &Font, knots: f32, show_kmh: bool) -> Result<(), String> {
-    // The ring: a closed loop through points around the centre.
+    // The ring: a closed loop through points around the center.
     let ring: Vec<Vertex> = (0..RING_SEGMENTS)
         .map(|step| {
             let angle = TAU * f32::from(step) / f32::from(RING_SEGMENTS);
@@ -252,7 +252,7 @@ fn draw_button(font: &Font, show_kmh: bool) -> Result<(), String> {
     .map_err(|err| err.to_string())
 }
 
-/// The point at `angle` radians (counterclockwise from the right) and `distance` from the centre.
+/// The point at `angle` radians (counterclockwise from the right) and `distance` from the center.
 fn point_at(angle: f32, distance: f32) -> Vertex {
     Vertex::new(
         CENTER_X + distance * angle.cos(),
@@ -289,19 +289,19 @@ impl Plugin for GaugePlugin {
 }
 ```
 
-In X-Plane, a window shows a round dial with a needle at 0 knots, a readout, and a **Show km/h** button. The needle follows the airspeed as you fly. Click the button and the readout switches to kilometres per hour. Make the window smaller, and the gauge is cropped rather than drawn outside it.
+In X-Plane, a window shows a round dial with a needle at 0 knots, a readout, and a **Show km/h** button. The needle follows the airspeed as you fly. Click the button and the readout switches to kilometers per hour. Make the window smaller, and the gauge is cropped rather than drawn outside it.
 
-## Where drawing happens
+## Where Drawing Happens
 
-Panel Graphics calls only work **inside a draw callback**: a window's ([Windows](./9_Windows.md)) or a cockpit device's ([Avionics Devices](./13_Avionics_Devices.md)). X-Plane calls it every [frame](./Glossary.md#frame) and doesn't keep what you drew, so the [callback](./Glossary.md#callback) draws everything, every time, from the current values. The sample's `draw_gauge` runs every frame and reads the airspeed afresh.
+Panel Graphics calls work only **inside a draw callback**, either a window's ([Windows](./9_Windows.md)) or a cockpit device's ([Avionics Devices](./13_Avionics_Devices.md)). X-Plane calls it every [frame](./Glossary.md#frame) and doesn't keep what you drew, so the [callback](./Glossary.md#callback) draws everything, every time, from the current values. The sample's `draw_gauge` runs every frame and reads the airspeed afresh.
 
 **Make fonts and images outside the draw callback.** X-Plane forbids creating or destroying fonts and texture atlases while drawing, and logs a violation if you do. Make them before (the sample loads its font in `plugin_start`) and keep them until the drawing stops.
 
-**Most drawing calls return a `Result`.** They check what X-Plane would reject (too few corners, an odd number of line ends, a scissor under a rotation) and return an error rather than passing it on. The sample turns each error into a `String` with `?` and logs only the first one, so a mistake doesn't fill [`Log.txt`](./Glossary.md#logtxt) at 60 lines a second.
+**Most drawing calls return a `Result`.** They check for what X-Plane would reject, such as too few corners, an odd number of line ends, or a scissor under a rotation. They return an error rather than passing it on. The sample turns each error into a `String` with `?` and logs only the first one, so a mistake doesn't fill [`Log.txt`](./Glossary.md#logtxt) at 60 lines a second.
 
 ## Coordinates
 
-Panel Graphics measures in panel units, with **x to the right and y up**. In a window, a unit is a [boxel](./Glossary.md#boxel); on a cockpit device, it's a pixel (texel) of its screen.
+Panel Graphics measures in panel units, with **x to the right and y up**. In a window, a unit is a [boxel](./Glossary.md#boxel). On a cockpit device, it's a pixel ([texel](./Glossary.md#texel)) of its screen.
 
 **In a window, (0, 0) is the bottom-left of X-Plane's whole desktop**, not of the window ([SDK discrepancy 13](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#13-panel-graphics-origin-in-a-windows-draw-callback)). So start a window's drawing with a transform:
 
@@ -314,13 +314,13 @@ Panel Graphics measures in panel units, with **x to the right and y up**. In a w
 
 Coordinates are `f32`. Rectangles for scissors and touch zones are a `Rect` of `i32`, `Rect::new(left, top, right, bottom)`, with `top` above `bottom`.
 
-## Colours and points
+## Colors and Points
 
 ```rust,ignore
 const NEEDLE: Color = Color::from_rgba8(255, 170, 0, 255);
 ```
 
-A `Color` is red, green, blue and alpha (opacity):
+A `Color` has red, green, blue and alpha (opacity) values:
 
 | Make it with | From |
 | --- | --- |
@@ -329,9 +329,9 @@ A `Color` is red, green, blue and alpha (opacity):
 | `Color::make(r, g, b, a)` | `f32`s, packed by X-Plane itself. |
 | `Color::WHITE`, `BLACK`, `RED`, `GREEN`, `BLUE`, `TRANSPARENT` | Ready-made. |
 
-Points are `Vertex::new(x, y)`. A `ColorVertex::new(x, y, color)` carries its own colour, for shading.
+Points are `Vertex::new(x, y)`. A `ColorVertex::new(x, y, color)` carries its own color, for shading.
 
-## Shapes and lines
+## Shapes and Lines
 
 ```rust,ignore
 fn shapes() -> Result<(), PanelGraphicsError> {
@@ -360,21 +360,21 @@ fn shapes() -> Result<(), PanelGraphicsError> {
 
 | Function | Draws |
 | --- | --- |
-| `polygon(color, &vertices)` | A filled shape. **Convex only:** no dents. Split other shapes into convex pieces. At least 3 points. |
-| `polygon_colored(&color_vertices)` | The same, with each corner's colour blended across it. |
-| `quadstrip(color, &vertices)` / `quadstrip_colored` | A strip of four-sided pieces from pairs of points: a ribbon, or a thick arc. |
+| `polygon(color, &vertices)` | A filled shape, convex only (no dents). Split other shapes into convex pieces. At least 3 points. |
+| `polygon_colored(&color_vertices)` | The same, with each corner's color blended across it. |
+| `quadstrip(color, &vertices)` / `quadstrip_colored` | A strip of four-sided pieces from pairs of points, such as a ribbon or a thick arc. |
 | `lines(shape, color, width, &vertices)` | Lines. `width` is `Some(pixels)`, or `None` for the default. |
 | `lines_with_width(color, width, &vertices)` | Separate lines, a pair of points each. |
 | `lines_colored(shape, width, &color_vertices)` | Lines shaded between their points. |
-| `lines_stipple(shape, color, dash, width, &vertices)` | Dashed lines: dashes and gaps `dash` pixels long. |
+| `lines_stipple(shape, color, dash, width, &vertices)` | Dashed lines, with dashes and gaps `dash` pixels long. |
 
 `LineShape` says how the points join:
 
-- `Segments`: separate lines, one per pair of points (so an even number). The sample's tick marks.
-- `Strip`: one line through every point.
-- `Loop`: a strip that closes back to the first point. The sample's ring.
+- `Segments` draws separate lines, one per pair of points (so an even number). The sample's tick marks use it.
+- `Strip` draws one line through every point.
+- `Loop` draws a strip that closes back to the first point. The sample's ring uses it.
 
-`set_line_cap(LineCap::Round)` (or `Square`) changes the ends of lines until the end of the draw callback. `Butt`, flat ends, is the default.
+`set_line_cap(LineCap::Round)` (or `Square`) changes the ends of lines until the end of the draw callback. The default is `Butt`, which gives flat ends.
 
 ## Transforms
 
@@ -404,9 +404,9 @@ A `TransformScope` moves, sizes or turns everything drawn while it's alive:
 | `scale(sx, sy)` | Scales. Returns an error for 0. |
 | `rotate(cx, cy, degrees)` | Turns around `(cx, cy)`, **counterclockwise**. |
 
-**It ends when it's dropped.** So keep it in a named variable (not `_`, which drops it straight away). To limit it to a few calls, put them in a block, as the sample does for the needle: the needle is drawn pointing up, then turned, and the rotation ends with the block. Scopes must end in reverse order, which Rust's blocks do for you.
+**A transform ends when its scope is dropped.** So keep it in a named variable (not `_`, which drops it straight away). To limit it to a few calls, put them in a block, as the sample does for the needle. The needle is drawn pointing up, then turned, and the rotation ends with the block. Scopes must end in reverse order, which Rust's blocks do for you.
 
-**While a rotation is in force,** scissors and touch zones are refused (`PanelGraphicsError::RotationInEffect`), because they must stay square to the screen. Draw them outside the rotation's block.
+**Scissors and touch zones are refused while a rotation is in force** (`PanelGraphicsError::RotationInEffect`), because they must stay square to the screen. Draw them outside the rotation's block.
 
 ## Text
 
@@ -452,23 +452,23 @@ fn text(font: &Font) -> Result<(), FontError> {
 
 A `Font` draws text:
 
-1. `Font::new(CharSet::Ascii)` makes a font for a set of characters: `Digits`, `Ascii` or `Unicode`.
+1. `Font::new(CharSet::Ascii)` makes a font for a set of characters, one of `Digits`, `Ascii` or `Unicode`.
 2. `add_face(&path)` loads a `.ttf` or `.otf` file. Later faces fill in characters the earlier ones lack. Loading a face takes about 16 ms, a whole frame, so do it in `plugin_start`. X-Plane's own font is `Resources/fonts/DejaVuSans.ttf`, in the X-Plane folder.
 
 | Method | Does |
 | --- | --- |
 | `draw_string(color, size, x, y, text, justification)` | One line. `y` is the **baseline**, the line letters sit on. `Justification::Left`, `Center` or `Right` puts `x` at the start, middle or end. |
-| `draw_text(layout, color, size, x, y, text, justification)` | With a `TextLayout`: `Normal`, `FixedSpacing(pixels)` (every character the same width, so changing digits don't shift), `WordWrapped { width }` (lines going down from `y`), or `Rotated { degrees }` (**clockwise**). |
+| `draw_text(layout, color, size, x, y, text, justification)` | With a `TextLayout`, one of `Normal`, `FixedSpacing(pixels)` (every character the same width, so changing digits don't shift), `WordWrapped { width }` (lines going down from `y`), or `Rotated { degrees }` (**clockwise**). |
 | `metrics(size)` | `line_height`, `ascent` (baseline to top) and `descent` (baseline to bottom). |
 | `measure(size, text)` | How wide `text` is. |
 | `line_count(size, text, width)` | How many lines `text` takes, wrapped to `width`. |
-| `fit_forward(size, text, width)`, `fit_reverse(…)` | How many bytes from the start (or end) of `text` fit in `width`, e.g. to cut text short. |
+| `fit_forward(size, text, width)`, `fit_reverse(…)` | How many bytes from the start (or end) of `text` fit in `width`, for example to cut text short. |
 
 `size` is the text's height in pixels.
 
 ## Images
 
-Images are drawn from a **texture atlas**: a set of images X-Plane packs into one texture. Making one takes two steps, both **outside the draw callback**:
+Images are drawn from a **texture atlas**, a set of images X-Plane packs into one texture. Making one takes two steps, both **outside the draw callback**:
 
 ```rust,ignore
 fn make_atlas() -> Result<(TextureAtlas, AtlasImage), AtlasError> {
@@ -487,8 +487,8 @@ fn make_atlas() -> Result<(TextureAtlas, AtlasImage), AtlasError> {
 | Builder method | Adds |
 | --- | --- |
 | `add_file(&path)` | A PNG file. |
-| `add_file_set(&path, cells_x, cells_y)` | A PNG cut into a grid of equal images (an `AtlasImageSet`; `get(x, y)` picks one, counting from the top-left). |
-| `add_pixels(&pixels, width, height)` | Raw pixels: 4 bytes each (red, green, blue, alpha), rows from the top. The fragment's checkerboard needs no file. |
+| `add_file_set(&path, cells_x, cells_y)` | A PNG cut into a grid of equal images (an `AtlasImageSet`). `get(x, y)` picks one, counting from the top-left.. |
+| `add_pixels(&pixels, width, height)` | Raw pixels, 4 bytes each (red, green, blue, alpha), rows from the top. The fragment's checkerboard needs no file. |
 | `add_pixel_set(…)` | Raw pixels cut into a grid. |
 
 Then, in the draw callback:
@@ -521,9 +521,9 @@ fn draw_image(atlas: &TextureAtlas, checker: AtlasImage) -> Result<(), AtlasErro
 | `Scaled { panel_x, panel_y, pivot_x, pivot_y, scale_x, scale_y, rotate_cw }` | Scaled and turned **clockwise** around a pivot point, measured from the image's **bottom-left**. |
 | `Mesh(&texture_vertices)` | Mapped onto a strip of triangles you describe with `TextureVertex::new(x, y, s, t)`. |
 
-Note that `At` places the image by its top-left corner, while `Scaled`'s pivot counts from the bottom-left. And the turning directions differ across the API: `TransformScope::rotate` is counterclockwise, `TextLayout::Rotated` and `ImageDraw::Scaled` clockwise.
+Note that `At` places the image by its top-left corner, while `Scaled`'s pivot counts from the bottom-left. The turning directions differ across the API, too. `TransformScope::rotate` is counterclockwise, while `TextLayout::Rotated` and `ImageDraw::Scaled` are clockwise.
 
-**Weather radar:** `TextureSource::WeatherRadar1.draw_in(tint, rect)` (or `WeatherRadar2`) draws X-Plane's live weather radar picture, if the aircraft has one.
+`TextureSource::WeatherRadar1.draw_in(tint, rect)` (or `WeatherRadar2`) draws X-Plane's live weather radar picture, if the aircraft has one.
 
 ## Clipping
 
@@ -536,9 +536,9 @@ let _clip =
 
 - `ScissorScope::push(rect)` clips to `rect`, in the coordinates in force (the transform applies). The sample clips everything to the window, so a smaller window crops the gauge.
 - `ScissorScope::push_intersect(rect)` clips to where `rect` overlaps the clip already in force. The sample clips the button's label to the button, inside the window's clip.
-- Like a transform, the clip ends when the scope is dropped. Not under a rotation.
+- Like a transform, the clip ends when the scope is dropped. It isn't allowed under a rotation.
 
-A **stencil mask** clips to any shape. You draw the shape into the stencil buffer, then draw only where it's set:
+A **stencil mask** clips to any shape. You draw the shape into the stencil buffer, then draw only where it's set.
 
 ```rust,ignore
 fn stencil() -> Result<(), PanelGraphicsError> {
@@ -571,11 +571,11 @@ fn stencil() -> Result<(), PanelGraphicsError> {
 }
 ```
 
-- `StencilRecorder::begin(bits, mask)` starts recording: shapes drawn while it's alive mark the buffer instead of the screen. Dropping it stops recording.
+- `StencilRecorder::begin(bits, mask)` starts recording. Shapes drawn while it's alive mark the buffer instead of the screen. Dropping it stops recording.
 - `Stencil::use_mask(bits, mask)` clips later drawing to the marked pixels. `Stencil::stop()` stops clipping, and `Stencil::clear()` erases all masks (stop first).
 - The buffer has 8 bits, so up to 8 masks, one per bit.
 
-## Touch zones
+## Touch Zones
 
 A touch zone makes part of the drawing clickable:
 
@@ -586,8 +586,8 @@ let pressed = TouchZone::new(TouchAction::Identifier(UNITS_BUTTON), BUTTON)
 ```
 
 - **Declare it every frame,** in the draw callback, with the same numbers and under the same transform as the button you draw. X-Plane applies the transform to it.
-- `accumulate()` declares it and returns whether the user is pressing it right now, so you can draw the button pressed (the sample's lighter colour).
-- A later zone wins where zones overlap. Not under a rotation, and not while a retained recording is running.
+- `accumulate()` declares it and returns whether the user is pressing it right now, so you can draw the button pressed (the sample's lighter color).
+- A later zone wins where zones overlap. Zones aren't allowed under a rotation, or while a retained recording is running.
 
 `TouchAction` says what a click does:
 
@@ -595,7 +595,7 @@ let pressed = TouchZone::new(TouchAction::Identifier(UNITS_BUTTON), BUTTON)
 | --- | --- |
 | `Identifier(number)` | Calls the window's `on_touch` callback with a `TouchEvent` carrying `identifier`, `status` (`Down`, `Drag` or `Up`), the position `x` and `y` in the zone's coordinates, how far it moved (`dx`, `dy`), and which `button`. |
 | `Command(&command)` | Runs a [command](./Glossary.md#command). No callback needed. |
-| `Nothing` | Nothing: it only blocks zones under it. |
+| `Nothing` | Nothing. It only blocks zones under it. |
 
 ```rust,ignore
 fn command_button(pause: &Command) -> Result<bool, PanelGraphicsError> {
@@ -606,9 +606,9 @@ fn command_button(pause: &Command) -> Result<bool, PanelGraphicsError> {
 
 The sample's touch callback flips a shared `Cell<bool>`, which the draw callback reads. The two callbacks are separate [closures](./Glossary.md#closure), so they share it through an `Rc`. Both run on the [main thread](./Glossary.md#main-thread), so a `Cell` is enough.
 
-## Retained drawing
+## Retained Drawing
 
-Drawing a lot of fixed detail every frame (a scale with hundreds of marks, say) costs time. A **retained drawing** records it once and replays it cheaply:
+Drawing a lot of fixed detail every frame (a scale with hundreds of marks, say) costs time. A **retained drawing** records it once and replays it cheaply.
 
 ```rust,ignore
 fn retained(cache: &mut Option<RetainedDrawing>) -> Result<(), PanelGraphicsError> {
@@ -633,16 +633,16 @@ fn retained(cache: &mut Option<RetainedDrawing>) -> Result<(), PanelGraphicsErro
 }
 ```
 
-- `RetainedRecorder::begin()` starts recording, in the draw callback: calls draw nothing, they're recorded. `finish()` returns the `RetainedDrawing`. Dropping the recorder without `finish` throws the recording away.
+- `RetainedRecorder::begin()` starts recording, in the draw callback. Drawing calls then draw nothing, and are recorded instead. `finish()` returns the `RetainedDrawing`. Dropping the recorder without `finish` throws the recording away.
 - `drawing.draw()` replays it where the transform in force puts it, as often as you like.
-- Recordings can't nest, and can't hold touch zones: declare those every frame as usual.
+- Recordings can't nest, and can't hold touch zones. Declare those every frame as usual.
 - **Drop the drawing before the fonts and atlases it used.** It still refers to them.
 - A recording with scissors in it can't be replayed under a rotation.
 
-## Drawing another UI library
+## Drawing Another UI Library
 
-Panel Graphics also has the low-level pieces that xplm-oxide's [Dear ImGui](./10_Dear_ImGui.md) support is built on: `Texture`, `Mesh`, `DrawCall` and `draw_calls`, which draw triangles from another library's output. You only need them to connect a UI library of your own. `XPLMDrawCalls` doesn't flip y as its header says ([SDK discrepancy 1](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#1-xplmdrawcalls-coordinates)), and the library's docs say how to use them.
+Panel Graphics also has the low-level pieces that `xplm-oxide`'s [Dear ImGui](./10_Dear_ImGui.md) support is built on. They're `Texture`, `Mesh`, `DrawCall` and `draw_calls`, which draw triangles from another library's output. You need them only to connect a UI library of your own. `XPLMDrawCalls` doesn't flip y as its header says ([SDK discrepancy 1](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#1-xplmdrawcalls-coordinates)), and the library's docs say how to use them.
 
-## What hasn't been tried
+## What Hasn't Been Tried
 
 The sample is like `ex12_panel_graphics`, which has been run in X-Plane 12.4.4 on macOS. The sample itself, and the fragments, have been compiled, not run. Panel Graphics hasn't been tried on Windows or Linux.
