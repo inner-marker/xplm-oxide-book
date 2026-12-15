@@ -16,6 +16,10 @@
 - [Windows](./9_Windows.md)
 - [Dear ImGui](./10_Dear_ImGui.md)
 
+# Drawing and UI
+
+- [Panel Graphics](./11_Panel_Graphics.md)
+
 # Additional Topics
 
 - [Background Threads](./24_Background_Threads.md)

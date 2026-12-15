@@ -122,3 +122,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "appendix_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch11_panel_graphics"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch11_fragments"
+crate-type = ["cdylib"]

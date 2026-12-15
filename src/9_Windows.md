@@ -225,7 +225,7 @@ A window's [callbacks](./Glossary.md#callback) go in a `WindowCallbacks`. `Windo
 | `on_mouse_wheel(callback)` | The mouse wheel turns over the window. Gets a `MouseWheel`. | `true` if taken. |
 | `on_cursor(callback)` | X-Plane asks which cursor to show over the window. | A `CursorStatus`. |
 | `on_key(callback)` | A key is pressed while the window has the keyboard, or the window loses the keyboard (see [The keyboard](#the-keyboard)). Gets a `KeyEvent`. | Nothing. |
-| `on_touch(callback)` | A touch zone you drew is clicked (the Panel Graphics chapter will cover touch zones). Gets a `TouchEvent`. | Nothing. |
+| `on_touch(callback)` | A touch zone you drew is clicked (see [Touch zones](./11_Panel_Graphics.md#touch-zones)). Gets a `TouchEvent`. | Nothing. |
 
 Every callback but `on_touch` gets a `WindowRef` for the window, first. A click or wheel callback that returns `false` lets the event go through to whatever is behind the window. So does leaving the callback out.
 
@@ -238,7 +238,7 @@ Every callback but `on_touch` gets a `WindowRef` for the window, first. A click 
 let _local = TransformScope::window_local(window);
 ```
 
-The draw callback draws the whole window, every frame: X-Plane doesn't keep the last frame's drawing. Draw with Panel Graphics, which the next part of the book covers in full. A window needs only a little of it:
+The draw callback draws the whole window, every frame: X-Plane doesn't keep the last frame's drawing. Draw with Panel Graphics, which [its own chapter](./11_Panel_Graphics.md) covers in full. A window needs only a little of it:
 
 - **`TransformScope::window_local(window)`** moves the origin to the window's bottom-left corner, so you draw from `(0, 0)` to `(width, height)`. Without it, `(0, 0)` is the bottom-left of X-Plane's whole desktop, not of the window ([SDK discrepancy 13](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#13-panel-graphics-origin-in-a-windows-draw-callback)). It lasts until the value is dropped, at the end of the function, so keep it in a named variable (`_local`, not `_`, which drops it straight away).
 - **`polygon(color, &vertices)`** fills a shape. Its corners are `Vertex::new(x, y)`, in `f32`.
