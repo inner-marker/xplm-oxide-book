@@ -1,8 +1,8 @@
 # 08: Apply the style guide to every chapter
 
-**Status:** in progress (decisions 2026-12-15). Groups 1 to 5 done, group 5 waiting for review.
+**Status:** done 2026-12-15 (decisions 2026-12-15).
 
-Bring chapters 2 to 24, the Glossary and the Building and Shipping appendix in line with [`STYLE.md`](../STYLE.md), as the Introduction already is. This is a style pass. It doesn't change what the book covers, its chapter list, or what the samples do.
+Bring chapters 2 to 24, the Glossary and the Building and Shipping appendix in line with [`STYLE.md`](../../STYLE.md), as the Introduction already is. This is a style pass. It doesn't change what the book covers, its chapter list, or what the samples do.
 
 ## What a Survey Found
 

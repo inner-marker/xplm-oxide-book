@@ -95,8 +95,8 @@ fn with_cache() -> KeptMapLayer {
 
 /// How many map units a nautical mile is, at a point.
 fn one_nautical_mile(view: &MapLayerView<'_>, at: (f32, f32)) -> f32 {
-    const METRES_PER_NM: f32 = 1_852.0;
-    METRES_PER_NM * view.projection.scale_meter(at.0, at.1)
+    const METERS_PER_NM: f32 = 1_852.0;
+    METERS_PER_NM * view.projection.scale_meter(at.0, at.1)
 }
 
 /// Log each map X-Plane creates.

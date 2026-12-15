@@ -6,7 +6,7 @@ const LAYER_NAME: &str = "Aircraft altitude";
 /// How far below the aircraft the label goes, in user interface units (boxels), so it doesn't
 /// cover X-Plane's own aircraft icon.
 const LABEL_OFFSET: f32 = 20.0;
-const FEET_PER_METRE: f64 = 3.280_84;
+const FEET_PER_METER: f64 = 3.280_84;
 
 /// The aircraft's position, read by the label closure every time the map draws.
 struct Aircraft {
@@ -45,7 +45,7 @@ fn draw_altitude(map: &mut MapLabels<'_>, aircraft: &Aircraft) {
         .project(aircraft.latitude.get(), aircraft.longitude.get());
     // Map units per boxel, so the offset is the same on screen at every zoom.
     let below = y - LABEL_OFFSET * map.view.map_units_per_ui_unit;
-    let text = format!("{:.0} ft", aircraft.elevation.get() * FEET_PER_METRE);
+    let text = format!("{:.0} ft", aircraft.elevation.get() * FEET_PER_METER);
     // Upright on the screen, however the map is turned.
     if let Err(err) = map.draw_label(&text, (x, below), MapLayerOrientation::Ui, 0.0) {
         log!("map: couldn't draw the label: {err}\n");
