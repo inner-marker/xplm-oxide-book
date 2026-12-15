@@ -216,3 +216,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch21_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch22_map"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch22_fragments"
+crate-type = ["cdylib"]
