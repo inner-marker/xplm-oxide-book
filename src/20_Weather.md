@@ -1,10 +1,10 @@
 # Weather
 
-X-Plane 12 simulates the weather around the aircraft: wind, cloud, rain, temperature and pressure at every height. A plugin can read it, read the METARs X-Plane downloaded, and add weather reports of its own, which X-Plane mixes into its simulation.
+X-Plane 12 simulates the weather around the aircraft, including wind, cloud, rain, temperature and pressure at every height. A plugin can read it, read the METARs X-Plane downloaded, and add weather reports of its own, which X-Plane mixes into its simulation.
 
-Reading works on any X-Plane 12. Setting and erasing weather (`update_weather`) needs X-Plane 12.3.0 ([feature](./Glossary.md#cargo-feature) `xplm420`), and **is experimental in the SDK**: Laminar may change how it works. Some `WeatherInfo` fields need X-Plane 12.3.0 or 12.4.4 (see below). The library's matching example is [`ex16_weather`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex16_weather.rs).
+Reading works on any X-Plane 12. Setting and erasing weather (`update_weather`) needs X-Plane 12.3.0 (XPLM 4.2, the `xplm420` [feature](./Glossary.md#cargo-feature), on by default). **It's experimental in the SDK,** and Laminar may change how it works. Some `WeatherInfo` fields need X-Plane 12.3.0 or 12.4.4 (see below). The library's matching example is [`ex16_weather`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex16_weather.rs).
 
-## The code
+## The Code
 
 ```rust,no_run
 use xplm_oxide::prelude::*;
@@ -211,7 +211,7 @@ fn storm() -> WeatherInfo {
     storm
 }
 
-/// The aircraft's latitude and longitude (degrees) and elevation (metres above sea level).
+/// The aircraft's latitude and longitude (degrees) and elevation (meters above sea level).
 fn aircraft_position() -> Option<(f64, f64, f64)> {
     let read = |name: &str| DataRefDouble::find(name).ok().map(|dataref| dataref.get());
     Some((
@@ -262,12 +262,12 @@ impl Plugin for WeatherPlugin {
 
 **Plugins → Weather** has four items. Each writes to [`Log.txt`](./Glossary.md#logtxt):
 
-- **Log weather here:** the temperature, dewpoint, visibility and wind at the aircraft, and each wind layer.
-- **Log nearest METAR:** the last METAR X-Plane downloaded for the nearest airport. There's none unless real weather is on.
-- **Storm here:** adds a report at the aircraft: 2 km visibility, heavy rain, and a gusty wind from the south-west. Look outside, or log the weather again.
-- **Erase storm:** removes it.
+- **Log weather here** logs the temperature, dewpoint, visibility and wind at the aircraft, and each wind layer.
+- **Log nearest METAR** logs the last METAR X-Plane downloaded for the nearest airport. There's none unless real weather is on.
+- **Storm here** adds a report at the aircraft, with 2 km visibility, heavy rain, and a gusty wind from the southwest. Look outside, or log the weather again.
+- **Erase storm** removes it.
 
-## Call from a flight loop, before the flight model
+## Call from a Flight Loop, before the Flight Model
 
 The [SDK](./Glossary.md#sdk) says every weather call, reading included, should be made from a [flight loop](./Glossary.md#flight-loop) in the before-flight-model phase, and not every [frame](./Glossary.md#frame). The library can't check this.
 
@@ -290,7 +290,7 @@ fn on_menu(&mut self, item: Option<MenuItemIndex>) {
 
 The flight loop does it, then returns `0.0`, which stops it until the menu schedules it again. The `Action` enum and the `MENU` table tie each menu item to what it asks for, so adding an item is one line.
 
-## Reading the weather
+## Reading the Weather
 
 ```rust,ignore
 Action::LogWeatherHere => {
@@ -298,24 +298,24 @@ Action::LogWeatherHere => {
 }
 ```
 
-`weather_at_location(latitude, longitude, altitude_m)` gives a `WeatherAtLocation`: the weather X-Plane is simulating at that point (`info`, a `WeatherInfo`), and `detailed`, whether it found an airport's METAR nearby. It only works in the region around the aircraft; farther away, the numbers mean nothing.
+`weather_at_location(latitude, longitude, altitude_m)` gives a `WeatherAtLocation`. It holds the weather X-Plane is simulating at that point (`info`, a `WeatherInfo`), and `detailed`, whether it found an airport's METAR nearby. It works only in the region around the aircraft. Farther away, the numbers mean nothing.
 
 **It's the simulation's output, not what was put in.** X-Plane mixes every report (yours, METARs, its own) into its simulation. Don't expect to read back exactly what you set, even at the same place.
 
-`WeatherInfo`'s fields carry their unit in their name: `_c` degrees Celsius, `_pa` pascals, `_m` metres, `_ft` feet, `_nm` nautical miles, `_m_per_s` metres per second, `_true` degrees true, `_s` seconds. Ratios go from 0 to 1. The main ones:
+`WeatherInfo`'s fields carry their unit in their name, such as `_c` for degrees Celsius, `_pa` for pascals, `_m` for meters, `_ft` for feet, `_nm` for nautical miles, `_m_per_s` for meters per second, `_true` for degrees true and `_s` for seconds. Ratios go from 0 to 1. The main fields are these:
 
 | Field | Is |
 | --- | --- |
-| `temperature_c`, `dewpoint_c`, `pressure_pa` | At the altitude asked for; `None` when X-Plane has none. |
+| `temperature_c`, `dewpoint_c`, `pressure_pa` | At the altitude asked for. `None` when X-Plane has none. |
 | `wind_speed_m_per_s`, `wind_direction_true`, `turbulence` | The wind at the altitude (read only). |
 | `visibility_m`, `precipitation_ratio` | At the surface. |
 | `pressure_sea_level_pa` | Sea-level pressure. |
-| `wind_layers` | 13 wind layers (`WindLayer`); `None` for one that isn't defined. |
-| `cloud_layers` | Three cloud layers (`CloudLayer`); a coverage of 0 means no cloud. |
-| `temperature_layers_c`, `dewpoint_layers_c`, `troposphere_*`, `age_s`, `radius_nm`, `max_altitude_msl_ft` | X-Plane 12.3.0 and later. On an older X-Plane, the layers read as `None`. |
-| `snow_coverage` | X-Plane 12.4.4 and later. |
+| `wind_layers` | 13 wind layers (`WindLayer`). `None` for one that isn't defined. |
+| `cloud_layers` | Three cloud layers (`CloudLayer`). A coverage of 0 means no cloud. |
+| `temperature_layers_c`, `dewpoint_layers_c`, `troposphere_*`, `age_s`, `radius_nm`, `max_altitude_msl_ft` | X-Plane 12.3.0 (XPLM 4.2) and later. On an older X-Plane, the layers read as `None`. |
+| `snow_coverage` | X-Plane 12.4.4 (XPLM 4.4) and later. |
 
-`for layer in info.wind_layers.iter().flatten()` in the sample goes through the defined wind layers only: `flatten` skips the `None`s.
+`for layer in info.wind_layers.iter().flatten()` in the sample goes through the defined wind layers only, because `flatten` skips the `None`s.
 
 ```rust,ignore
 fn clouds_and_layers(weather: &WeatherAtLocation) {
@@ -336,7 +336,7 @@ fn clouds_and_layers(weather: &WeatherAtLocation) {
 }
 ```
 
-**Two fields the SDK doesn't explain** ([SDK discrepancy 14](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#14-xplmweatherinfo_t-fields)): a cloud layer's `cloud_type` is X-Plane's number for the type, and the header doesn't list the values; `snow_coverage` is described as "percent (0-1)", and the library treats it as a ratio from 0 to 1. Neither has been checked.
+**The SDK doesn't explain two fields** ([SDK discrepancy 14](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#14-xplmweatherinfo_t-fields)). A cloud layer's `cloud_type` is X-Plane's number for the type, and the header doesn't list the values. `snow_coverage` is described as "percent (0-1)", and the library treats it as a ratio from 0 to 1. Neither has been checked.
 
 ## METARs
 
@@ -348,11 +348,11 @@ match metar_for_airport(&airport) {
 }
 ```
 
-`metar_for_airport(id)` gives the last METAR X-Plane downloaded for an airport, or `None` if it has none, which is always the case unless real weather is on. **It isn't the weather there now:** it may be old, and X-Plane's simulation has moved on. Use `weather_at_location` for the weather now.
+`metar_for_airport(id)` gives the last METAR X-Plane downloaded for an airport, or `None` if it has none, which is always the case unless real weather is on. **A METAR isn't the weather there now.** It may be old, and X-Plane's simulation has moved on. Use `weather_at_location` for the weather now.
 
 The sample finds the nearest airport as in [Navigation](./18_Navigation.md#searching), with the same `to_f32` helper.
 
-## Setting weather
+## Setting Weather
 
 ```rust,ignore
 update_weather(NOW, |batch| {
@@ -360,18 +360,18 @@ update_weather(NOW, |batch| {
 });
 ```
 
-`update_weather(mode, closure)` makes changes in one batch: the [closure](./Glossary.md#closure) gets a `WeatherBatch`, and calls its methods. The batch ends when the closure returns, even if it [panics](./Glossary.md#panic), as the SDK requires.
+`update_weather(mode, closure)` makes changes in one batch. The [closure](./Glossary.md#closure) gets a `WeatherBatch`, and calls its methods. The batch ends when the closure returns, even if it [panics](./Glossary.md#panic), as the SDK requires.
 
 | `WeatherBatch` method | Does |
 | --- | --- |
-| `set_at_location(latitude, longitude, ground_altitude_msl_m, &info)` | Adds a report at a point: one sample for X-Plane's simulation, not an override. The ground altitude calibrates the pressure. |
+| `set_at_location(latitude, longitude, ground_altitude_msl_m, &info)` | Adds a report at a point, one sample for X-Plane's simulation, not an override. The ground altitude calibrates the pressure. |
 | `erase_at_location(latitude, longitude)` | Removes your report there. **Use exactly the coordinates you set it with,** which is why the sample keeps them in `storm_at`. |
 | `set_at_airport(id, &info)` | Sets an airport's weather, replacing other sources (downloaded METARs) for it. |
 | `erase_at_airport(id)` | Removes yours, so the other sources are used again. |
 
-Erasing removes your report; it doesn't make the weather there clear.
+Erasing removes your report. It doesn't make the weather there clear.
 
-**Building a report.** Start from `WeatherInfo::default()`, which gives nothing, and set what you want: fields left as `None` (or undefined layers) aren't given, and X-Plane works them out from the rest. Fields marked read only above are ignored. A report reaches `radius_nm` nautical miles out and `max_altitude_msl_ft` up; the defaults are the SDK's.
+**Build a report from `WeatherInfo::default()`,** which gives nothing, and set what you want. Fields left as `None` (or undefined layers) aren't given, and X-Plane works them out from the rest. Fields marked read only above are ignored. A report reaches `radius_nm` nautical miles out and `max_altitude_msl_ft` feet up. The defaults are the SDK's.
 
 ```rust,ignore
 /// The storm's weather. Fields left at the default aren't given: X-Plane works them out.
@@ -398,7 +398,7 @@ fn storm() -> WeatherInfo {
 
 `first_mut()` gives the first wind layer, if there is one, without indexing (which could panic).
 
-### How a batch is applied
+### How a Batch Is Applied
 
 `WeatherUpdateMode` says what happens when the batch ends:
 
@@ -407,7 +407,7 @@ fn storm() -> WeatherInfo {
 | `incremental` | Adds to, or changes, the reports you set before. | Erases all your earlier reports first. |
 | `immediately` | Recalculates the weather now. | Uses the new reports from X-Plane's next recalculation, in a minute or two, so the weather doesn't jump. |
 
-`WeatherUpdateMode::default()` is both `false`: replace everything you set before, from the next recalculation. The sample's `NOW` is both `true`, so you see the storm at once.
+`WeatherUpdateMode::default()` is both `false`. It replaces everything you set before, from the next recalculation. The sample's `NOW` is both `true`, so you see the storm at once.
 
 Fog at an airport, then given back:
 
@@ -447,6 +447,6 @@ fn clear_fog_at(airport: &str) {
 }
 ```
 
-## What hasn't been tried
+## What Hasn't Been Tried
 
 `ex16_weather` has been run in X-Plane 12.4.4 on macOS, setting and erasing weather at a point and at an airport. This chapter's sample and fragments have been compiled, not run. The cloud type values and the snow coverage unit haven't been checked (SDK discrepancy 14).

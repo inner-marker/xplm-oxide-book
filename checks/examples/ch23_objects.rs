@@ -25,7 +25,7 @@ const CONES: u32 = 5;
 const FIRST_AHEAD_M: f64 = 10.0;
 const SPACING_M: f64 = 4.0;
 
-/// The aircraft's position (local coordinates, metres) and true heading.
+/// The aircraft's position (local coordinates, meters) and true heading.
 struct Aircraft {
     x: DataRefDouble,
     y: DataRefDouble,
@@ -174,8 +174,8 @@ fn place(cone: &ObjectRef, x: f64, y: f64, z: f64, heading: f64) -> Result<Insta
     clippy::cast_possible_truncation,
     reason = "deliberately narrowing f64 to f32 for the terrain probe"
 )]
-fn to_f32(metres: f64) -> f32 {
-    metres as f32
+fn to_f32(meters: f64) -> f32 {
+    meters as f32
 }
 
 impl Plugin for ObjectsPlugin {

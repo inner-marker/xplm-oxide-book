@@ -203,7 +203,7 @@ fn storm() -> WeatherInfo {
     storm
 }
 
-/// The aircraft's latitude and longitude (degrees) and elevation (metres above sea level).
+/// The aircraft's latitude and longitude (degrees) and elevation (meters above sea level).
 fn aircraft_position() -> Option<(f64, f64, f64)> {
     let read = |name: &str| DataRefDouble::find(name).ok().map(|dataref| dataref.get());
     Some((

@@ -1,15 +1,15 @@
 # 3D Objects
 
-A plugin can put 3D [objects](./Glossary.md#object) in X-Plane's world: a cone on the ramp, a sign by the runway, a giant that jumps. The object is an X-Plane OBJ file; the plugin loads it, then shows it in as many places as it likes with **[instances](./Glossary.md#instance)**.
+A plugin can put 3D [objects](./Glossary.md#object) in X-Plane's world, such as a cone on the ramp, a sign by the runway, or a giant that jumps. The object is an X-Plane OBJ file. The plugin loads it, then shows it in as many places as it likes with [instances](./Glossary.md#instance).
 
-Loading objects, instances, terrain probes and magnetic variation work on any X-Plane 12. Two parts need more:
+Loading objects, instances, terrain probes and magnetic variation work on any X-Plane 12. Two parts need a newer X-Plane:
 
-- `set_position_double` and `set_auto_shift`, which the sample uses, need X-Plane 12.3.0 ([feature](./Glossary.md#cargo-feature) `xplm420`).
-- `Instance::builder` (several objects in one instance) and coordinate spaces need X-Plane 12.4.4 (`xplm440`).
+- `set_position_double` and `set_auto_shift`, which the sample uses, need X-Plane 12.3.0 (XPLM 4.2, the `xplm420` [feature](./Glossary.md#cargo-feature), on by default).
+- `Instance::builder` (several objects in one instance) and coordinate spaces need X-Plane 12.4.4 (XPLM 4.4, the `xplm440` feature, on by default).
 
 The library's matching example is [`ex13_instances`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex13_instances.rs), which places animated, glowing giants near the aircraft.
 
-## The code
+## The Code
 
 This plugin uses an object every X-Plane 12 has, a ramp cone, so it needs no files of its own:
 
@@ -40,7 +40,7 @@ const CONES: u32 = 5;
 const FIRST_AHEAD_M: f64 = 10.0;
 const SPACING_M: f64 = 4.0;
 
-/// The aircraft's position (local coordinates, metres) and true heading.
+/// The aircraft's position (local coordinates, meters) and true heading.
 struct Aircraft {
     x: DataRefDouble,
     y: DataRefDouble,
@@ -189,8 +189,8 @@ fn place(cone: &ObjectRef, x: f64, y: f64, z: f64, heading: f64) -> Result<Insta
     clippy::cast_possible_truncation,
     reason = "deliberately narrowing f64 to f32 for the terrain probe"
 )]
-fn to_f32(metres: f64) -> f32 {
-    metres as f32
+fn to_f32(meters: f64) -> f32 {
+    meters as f32
 }
 
 impl Plugin for ObjectsPlugin {
@@ -231,14 +231,14 @@ impl Plugin for ObjectsPlugin {
 
 **Plugins → Cones** has two items:
 
-- **Place cones ahead:** puts five cones in a row on the ground in front of the aircraft, and logs the heading, true and magnetic. Choosing it again moves them.
-- **Remove cones:** takes them away.
+- **Place cones ahead** puts five cones in a row on the ground in front of the aircraft, and logs the heading, true and magnetic. Choosing it again moves them.
+- **Remove cones** takes them away.
 
-## Where things are
+## Where Things Are
 
-Objects are placed in [local coordinates](./Glossary.md#local-coordinates): metres from an origin near the aircraft, with +x east, +y up and +z south. The aircraft's own position is in the `sim/flightmodel/position/local_x`, `local_y` and `local_z` datarefs. "Ahead" on a true heading is `(sin, −cos)` of it in x and z, which is how the sample lays out its row.
+Objects are placed in [local coordinates](./Glossary.md#local-coordinates), in meters from an origin near the aircraft, with +x east, +y up and +z south. The aircraft's own position is in the `sim/flightmodel/position/local_x`, `local_y` and `local_z` datarefs. "Ahead" on a true heading is `(sin, −cos)` of it in x and z, which is how the sample lays out its row.
 
-**X-Plane moves the local origin** from time to time as you fly, so a place in local coordinates goes stale. To keep a place, keep its latitude, longitude and elevation, and convert when you need it:
+**X-Plane moves the local origin from time to time as you fly,** so a place in local coordinates goes stale. To keep a place, keep its latitude, longitude and elevation, and convert when you need it:
 
 ```rust,ignore
 /// Where a latitude, longitude and elevation is in local coordinates now, and back.
@@ -251,18 +251,18 @@ fn round_trip(latitude: f64, longitude: f64, elevation_m: f64) {
 
 | Function | Converts |
 | --- | --- |
-| `world_to_local_coordinates(latitude, longitude, elevation_m)` | Degrees and metres above sea level to local `(x, y, z)`. |
+| `world_to_local_coordinates(latitude, longitude, elevation_m)` | Degrees and meters above sea level to local `(x, y, z)`. |
 | `local_to_world_coordinates(x, y, z)` | Back again. |
 
-Or let X-Plane do it: an instance with auto-shift is moved with the origin (below).
+Or let X-Plane do it. An instance with auto-shift is moved with the origin (below).
 
-## Loading an object
+## Loading an Object
 
 `load_object(path)` loads an OBJ file and returns an `ObjectRef`. Dropping the `ObjectRef` unloads it. If X-Plane has the object loaded already, the two share it. It fails with `LoadObjectError::LoadFailed` if the file isn't found or isn't a valid OBJ.
 
-**The path is relative to the X-Plane folder,** because X-Plane opens the file itself: the sample's is `Resources/default scenery/900 roads/ramp_pylon.obj`, with `/` between folders, as in the library's examples. Whether X-Plane on Windows accepts `/` here hasn't been checked.
+**The path is relative to the X-Plane folder,** because X-Plane opens the file itself. The sample's is `Resources/default scenery/900 roads/ramp_pylon.obj`, with `/` between folders, as in the library's examples. Whether X-Plane on Windows accepts `/` here hasn't been checked.
 
-### The plugin's own objects
+### The Plugin's Own Objects
 
 A plugin's own objects go in its `assets/` folder (see [the appendix](./Appendix_Building_and_Shipping.md#assets)). `plugin_folder()` gives the full path, and `FilePathUtilities::xplane_relative_path` turns it into one relative to the X-Plane folder, or `None` if the plugin isn't inside it:
 
@@ -281,7 +281,7 @@ fn load_sign() -> Result<ObjectRef, String> {
 }
 ```
 
-### From X-Plane's library
+### From X-Plane's Library
 
 X-Plane's scenery library gives objects virtual paths, such as `lib/airport/Ramp_Equipment/Chocks_1.obj`, which scenery packages can replace, sometimes only in some areas. `lookup_objects(virtual_path, latitude, longitude)` gives every file the library has for one, at a place, ready for `load_object`. An unknown path gives an empty list.
 
@@ -302,7 +302,7 @@ fn library_chock(latitude: f32, longitude: f32) -> Option<ObjectRef> {
 }
 ```
 
-### Without stopping the sim
+### Without Stopping the Sim
 
 `load_object` blocks until the object is loaded. For a large one, `load_object_async(path, closure)` returns at once, and X-Plane runs the [closure](./Glossary.md#closure) on the [main thread](./Glossary.md#main-thread) when the load is done, with the `ObjectRef` or an error. The closure isn't a method of the [plugin struct](./Glossary.md#plugin-struct), so it reaches it with [`with_state`](./Glossary.md#with_state):
 
@@ -323,7 +323,7 @@ fn load_sign_later(path: &str) {
 }
 ```
 
-A load can't be cancelled: if the object isn't wanted when it arrives, drop it. If the plugin is unloaded first, the closure never runs.
+A load can't be cancelled. If the object isn't wanted when it arrives, drop it. If the plugin is unloaded first, the closure never runs.
 
 ## Instances
 
@@ -343,28 +343,34 @@ fn place(cone: &ObjectRef, x: f64, y: f64, z: f64, heading: f64) -> Result<Insta
 }
 ```
 
-An instance shows a loaded object at one place. `Instance::create(object, datarefs)` makes one; dropping the `Instance` removes it. An instance keeps its own hold on the object, so the `ObjectRef` could be dropped once the instances exist. The sample keeps it, to place more cones later.
+An instance shows a loaded object at one place. `Instance::create(object, datarefs)` makes one, and dropping the `Instance` removes it. An instance keeps its own hold on the object, so the `ObjectRef` could be dropped once the instances exist. The sample keeps it, to place more cones later.
 
-**An instance isn't drawn until its position is set.** Its methods:
+**An instance isn't drawn until its position is set.** It has these methods:
 
 | Method | Does |
 | --- | --- |
-| `set_position(at, values)` | Places it, with an `ObjectDrawInfo`: `x`, `y`, `z` in local coordinates, and `pitch`, `heading` and `roll` in degrees, as `f32`s. |
-| `set_position_double(at, values)` | The same with an `ObjectDrawInfoDouble`, in `f64`s, for precision far from the origin. X-Plane 12.3.0. |
-| `set_auto_shift()` | X-Plane moves the instance when the local origin moves, so a still object is placed only once. X-Plane 12.3.0. |
+| `set_position(at, values)` | Places it, with an `ObjectDrawInfo`. That's `x`, `y`, `z` in local coordinates, and `pitch`, `heading` and `roll` in degrees, as `f32`s. |
+| `set_position_double(at, values)` | The same with an `ObjectDrawInfoDouble`, in `f64`s, for precision far from the origin. Needs X-Plane 12.3.0 (XPLM 4.2). |
+| `set_auto_shift()` | X-Plane moves the instance when the local origin moves, so a still object is placed only once. Needs X-Plane 12.3.0 (XPLM 4.2). |
 
-Set positions from a [flight loop](./Glossary.md#flight-loop) or a user interface [callback](./Glossary.md#callback), such as the sample's menu [handler](./Glossary.md#handler). **Never from a drawing callback:** the [SDK](./Glossary.md#sdk) says the result is undefined.
+Set positions from a [flight loop](./Glossary.md#flight-loop) or a user interface [callback](./Glossary.md#callback), such as the sample's menu [handler](./Glossary.md#handler).
+
+<div class="warning">
+
+Setting an instance's position from a drawing callback gives an undefined result, the [SDK](./Glossary.md#sdk) says. Set it from a flight loop or a user interface callback instead.
+
+</div>
 
 An instanced object can't have manipulators (parts the user clicks), `ATTR_hard` (a surface aircraft can stand on), or anything else that needs it to be part of the scenery or an aircraft.
 
-### Animating with datarefs
+### Animating with Datarefs
 
-An OBJ can animate with [datarefs](./Glossary.md#dataref): turn a part by a dataref's value, show or hide it. **Each instance has its own copy of the datarefs it's created with,** and `set_position`'s `values` are those copies, one `f32` per dataref, in the same order. So many instances of one object can each move their own way. The sample's cone isn't animated, so it lists none and passes `&[]`.
+An OBJ can animate with [datarefs](./Glossary.md#dataref). It can turn a part by a dataref's value, or show or hide it. **Each instance has its own copy of the datarefs it's created with,** and `set_position`'s `values` are those copies, one `f32` per dataref, in the same order. So many instances of one object can each move their own way. The sample's cone isn't animated, so it lists none and passes `&[]`.
 
 Laminar's two rules for this ([XPLMInstance: Two Tricks](https://developer.x-plane.com/2020/04/xplminstance-two-tricks/)):
 
 1. **Register custom datarefs before loading the object.** Otherwise X-Plane turns off the animations that use them.
-2. **List them on the instance.** X-Plane reads the instance's copies, not the dataref: its value is never asked for.
+2. **List them on the instance.** X-Plane reads the instance's copies, not the dataref, whose value is never asked for.
 
 ```rust,ignore
 /// The sign's custom dataref, which turns it: registered before the sign is loaded, or
@@ -401,14 +407,14 @@ fn two_signs(&mut self, x: f32, y: f32, z: f32) -> Result<(), InstanceError> {
 
 `set_position` returns `InstanceError::WrongValueCount` if there isn't exactly one value per dataref. Sim datarefs an object uses but the instance doesn't list are read from the sim as usual, the same for every instance.
 
-### Several objects, and other spaces
+### Several Objects, and Other Spaces
 
-`Instance::builder()` (X-Plane 12.4.4) makes one instance of several objects, each at a fixed offset, that move together. It can also choose the `CoordinateSpace` its positions are in:
+`Instance::builder()` (X-Plane 12.4.4, XPLM 4.4) makes one instance of several objects, each at a fixed offset, that move together. It can also choose the `CoordinateSpace` its positions are in:
 
 | `CoordinateSpace` | Positions are |
 | --- | --- |
 | `World` | In local coordinates (the default, and the only one before X-Plane 12.4.4). |
-| `AircraftInterior { aircraft }`, `AircraftExterior { aircraft }` | Relative to an aircraft's centre of gravity: +x the right wing, +y up, +z the tail. 0 is the user's aircraft. Interior is for the cockpit and cabin, exterior for the outside; X-Plane treats them alike for now. |
+| `AircraftInterior { aircraft }`, `AircraftExterior { aircraft }` | Relative to an aircraft's center of gravity, with +x the right wing, +y up and +z the tail. 0 is the user's aircraft. Interior is for the cockpit and cabin, exterior for the outside. X-Plane treats them alike for now. |
 | `Camera` | Relative to the camera. |
 
 ```rust,ignore
@@ -421,7 +427,7 @@ fn wingtip_cones(cone: &ObjectRef) -> Result<Instance, InstanceError> {
         .object(cone, ObjectDrawInfo::new(HALF_SPAN_M, 0.0, 0.0, 0.0, 0.0, 0.0))
         .coordinate_space(CoordinateSpace::AircraftExterior { aircraft: 0 })
         .build()?;
-    // At the aircraft's centre of gravity, unturned: the cones keep their offsets from it.
+    // At the aircraft's center of gravity, unturned: the cones keep their offsets from it.
     instance.set_position(&ObjectDrawInfo::default(), &[])?;
     Ok(instance)
 }
@@ -429,7 +435,7 @@ fn wingtip_cones(cone: &ObjectRef) -> Result<Instance, InstanceError> {
 
 `set_coordinate_space` changes an instance's space later, without it jumping. The builder's `auto_shift(true)` is `set_auto_shift`.
 
-## The ground
+## The Ground
 
 ```rust,ignore
 /// The ground's height under a point: straight down (or up) from `y`, or `y` itself if
@@ -448,16 +454,16 @@ fn ground_height(&self, x: f64, y: f64, z: f64) -> f64 {
 }
 ```
 
-The aircraft's height isn't the ground's: to stand an object on the ground, ask a **terrain probe**. `create_probe(ProbeType::ProbeY)` makes one (the only type there is); make one and reuse it. `probe_terrain(probe, x, y, z)` looks straight down (or up) from a point, in local coordinates, and gives a `ProbeInfo`:
+The aircraft's height isn't the ground's. To stand an object on the ground, ask a **terrain probe**. `create_probe(ProbeType::ProbeY)` makes one (the only type there is). Make one and reuse it. `probe_terrain(probe, x, y, z)` looks straight down (or up) from a point, in local coordinates, and gives a `ProbeInfo`:
 
-- `loc_x`, `loc_y`, `loc_z`: where it hit; `loc_y` is the ground's height.
-- `norm_vec_x`, `_y`, `_z`: the slope there, as the surface's normal.
-- `velocity_x`, `_y`, `_z`: how fast the surface moves (a carrier deck).
-- `is_wet`: water.
+- `loc_x`, `loc_y`, `loc_z` say where it hit, in local coordinates. `loc_y` is the ground's height.
+- `norm_vec_x`, `_y`, `_z` give the slope there, as the surface's normal.
+- `velocity_x`, `_y`, `_z` say how fast the surface moves (a carrier deck).
+- `is_wet` says whether it's water.
 
 It fails with `ProbeError::Missed` if there's no terrain under the point. Probing is relatively slow, so don't probe many points every [frame](./Glossary.md#frame).
 
-## Magnetic headings
+## Magnetic Headings
 
 ```rust,ignore
 /// The magnetic variation somewhere: how far magnetic north is from true north, in degrees.
@@ -473,12 +479,12 @@ fn variation_at_ksea() {
 | `degrees_true_to_magnetic(heading)` | A true heading as magnetic, **at the user's aircraft**. |
 | `degrees_magnetic_to_true(heading)` | And back, at the user's aircraft. |
 
-The sample logs its heading both ways: `psi` is true.
+The sample logs its heading both ways. `psi` is true.
 
-## What isn't wrapped
+## What Isn't Wrapped
 
-`XPLMDrawObjects` is deprecated in favour of instances, so it isn't wrapped. X-Plane's legacy drawing calls (`draw_string`, `draw_number`, `draw_translucent_box`), in the same module as the coordinate conversions, are wrapped but not covered by this book: see the library's docs.
+`XPLMDrawObjects` is deprecated in favor of instances, so it isn't wrapped. X-Plane's legacy drawing calls (`draw_string`, `draw_number`, `draw_translucent_box`), in the same module as the coordinate conversions, are wrapped but not covered by this book. See the library's docs.
 
-## What hasn't been tried
+## What Hasn't Been Tried
 
-`ex13_instances` and the library's test bench have been run in X-Plane 12 on macOS: loading the stock cone and a library chock, `load_object_async`, instances with their own dataref values, `set_position_double` and `set_auto_shift` (called, without errors), several objects in one instance, aircraft space, and probing for the ground. Whether auto-shift keeps an instance in place across a real shift of the origin hasn't been watched. This chapter's sample and fragments have been compiled, not run.
+`ex13_instances` and the library's test bench have been run in X-Plane 12 on macOS. They tried loading the stock cone and a library chock, `load_object_async`, instances with their own dataref values, `set_position_double` and `set_auto_shift` (called, without errors), several objects in one instance, aircraft space, and probing for the ground. Whether auto-shift keeps an instance in place across a real shift of the origin hasn't been watched. This chapter's sample and fragments have been compiled, not run.

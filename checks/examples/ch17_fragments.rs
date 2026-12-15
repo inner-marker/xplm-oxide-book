@@ -17,7 +17,7 @@ const NORTH_OFFSET_DEG: f64 = 0.001;
 /// Narrow a local coordinate to the `f32` the camera position holds.
 ///
 /// Rust has no conversion from `f64` to `f32` except `as`. Local coordinates are within a few
-/// hundred kilometres of the origin, so an `f32` still keeps them to well under a metre.
+/// hundred kilometers of the origin, so an `f32` still keeps them to well under a meter.
 #[expect(
     clippy::as_conversions,
     clippy::cast_possible_truncation,

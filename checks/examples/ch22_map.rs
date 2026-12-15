@@ -12,7 +12,7 @@ const FEET_PER_METRE: f64 = 3.280_84;
 struct Aircraft {
     latitude: DataRefDouble,
     longitude: DataRefDouble,
-    /// Metres above sea level.
+    /// Meters above sea level.
     elevation: DataRefDouble,
 }
 

@@ -166,7 +166,7 @@ fn tone_at_aircraft(tone: &PcmSound) -> Result<PlayingSound, String> {
     Ok(sound)
 }
 
-/// The aircraft's position in local coordinates (metres), as the `f32`s a sound takes.
+/// The aircraft's position in local coordinates (meters), as the `f32`s a sound takes.
 fn aircraft_local_position() -> Option<[f32; 3]> {
     let read = |name: &str| DataRefDouble::find(name).ok().map(|dataref| to_f32(dataref.get()));
     Some([
@@ -176,14 +176,14 @@ fn aircraft_local_position() -> Option<[f32; 3]> {
     ])
 }
 
-/// Narrow a local coordinate to `f32` (see chapter 17): about a centimetre's precision.
+/// Narrow a local coordinate to `f32` (see chapter 17): about a centimeter's precision.
 #[expect(
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     reason = "deliberately narrowing f64 to f32 for the sound position"
 )]
-fn to_f32(metres: f64) -> f32 {
-    metres as f32
+fn to_f32(meters: f64) -> f32 {
+    meters as f32
 }
 
 impl Plugin for SoundPlugin {

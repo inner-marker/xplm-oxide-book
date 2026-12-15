@@ -5,10 +5,10 @@ use xplm_oxide::prelude::*;
 const CLOCK: &str = "sim/time/total_running_time_sec";
 const MENU_NAME: &str = "Camera Tour";
 
-/// How fast the camera turns, in degrees a second, and rises, in metres a second.
+/// How fast the camera turns, in degrees a second, and rises, in meters a second.
 const TURN_RATE: f32 = 20.0;
 const RISE_RATE: f32 = 2.0;
-/// How far it rises before it stops, in metres.
+/// How far it rises before it stops, in meters.
 const MAX_RISE: f32 = 50.0;
 
 #[xplm_plugin(

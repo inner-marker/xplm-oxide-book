@@ -1,10 +1,10 @@
 # Aircraft and Flights
 
-This chapter is about the aircraft in the sim: the user's, and the AI aircraft around it. A plugin can read which aircraft are loaded, move the user's aircraft, change it, start a whole new flight from a description (where, when, the weather, failures and more), and take control of the AI aircraft.
+This chapter shows how to work with the aircraft in the sim, the user's and the AI aircraft around it. A plugin can read which aircraft are loaded, move the user's aircraft, and change it. It can start a whole new flight from a description (where, when, the weather, failures and more), and take control of the AI aircraft.
 
-Reading, moving and changing the aircraft, and the AI aircraft, work on any X-Plane 12. Starting and changing flights from a description (`Flight`, `init_flight`, `update_flight`) needs X-Plane 12.4.0 ([feature](./Glossary.md#cargo-feature) `xplm430`). The library's matching example is [`ex15_planes`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex15_planes.rs), which tries nearly everything.
+Reading, moving and changing the aircraft, and the AI aircraft, work on any X-Plane 12. Starting and changing flights from a description (`Flight`, `init_flight`, `update_flight`) needs X-Plane 12.4.0 (XPLM 4.3, the `xplm430` [feature](./Glossary.md#cargo-feature), on by default). The library's matching example is [`ex15_planes`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex15_planes.rs), which tries nearly everything.
 
-## The code
+## The Code
 
 ```rust,no_run
 use std::path::{Path, PathBuf};
@@ -174,28 +174,28 @@ impl Plugin for AircraftPlugin {
 
 **Plugins → Aircraft and Flights** has three items:
 
-- **Log the aircraft** writes a line to [`Log.txt`](./Glossary.md#logtxt) for each active aircraft: `aircraft: 0: Cessna_172SP.acf`, and so on.
+- **Log the aircraft** writes a line to [`Log.txt`](./Glossary.md#logtxt) for each active aircraft, such as `aircraft: 0: Cessna_172SP.acf`.
 - **New flight at KSEA 16L** ends your flight and starts a new one in the same aircraft, at the end of runway 16L at Seattle-Tacoma, by day, engines running. `Log.txt` then shows X-Plane's [messages](./Glossary.md#message) about it, such as `aircraft: X-Plane says PlaneLoaded(0)`.
 - **Make it night** changes the time of the current flight, and nothing else.
 
-## Where you may change the flight
+## Where You May Change the Flight
 
-X-Plane only lets a plugin change or move the user's aircraft from:
+X-Plane lets a plugin change or move the user's aircraft only from these places:
 
-- a [command](./Glossary.md#command) [handler](./Glossary.md#handler);
-- a menu handler, as here;
-- a UI handler (a key or mouse [callback](./Glossary.md#callback));
-- a [flight loop](./Glossary.md#flight-loop) in the before-flight-model phase (`FlightLoopPhase::BeforeFlightModel`).
+- A [command](./Glossary.md#command) [handler](./Glossary.md#handler).
+- A menu handler, as here.
+- A UI handler (a key or mouse [callback](./Glossary.md#callback)).
+- A [flight loop](./Glossary.md#flight-loop) in the before-flight-model phase (`FlightLoopPhase::BeforeFlightModel`).
 
-**Not** from a flight loop after the [flight model](./Glossary.md#flight-model), a [dataref](./Glossary.md#dataref)'s read or write [closure](./Glossary.md#closure), or a draw callback. This covers `init_flight`, `update_flight`, `set_users_aircraft` and the `place_user_*` functions. The library can't check where it's called from, so following the rule is up to you.
+**Don't change the flight from anywhere else,** such as a flight loop after the [flight model](./Glossary.md#flight-model), a [dataref](./Glossary.md#dataref)'s read or write [closure](./Glossary.md#closure), or a draw callback. This covers `init_flight`, `update_flight`, `set_users_aircraft` and the `place_user_*` functions. The library can't check where it's called from, so following the rule is up to you.
 
-## Messages during the call
+## Messages during the Call
 
-Starting a flight or loading an aircraft makes X-Plane send its messages about it (such as "plane loaded") **during** the call, before it returns: the library saw 8 for one aircraft change. The menu handler is still running then, so the [plugin struct](./Glossary.md#plugin-struct) is busy, and `plugin_receive_message` can't run yet.
+Starting a flight or loading an aircraft makes X-Plane send its messages about it (such as "plane loaded") **during** the call, before it returns. The library saw 8 for one aircraft change. The menu handler is still running then, so the [plugin struct](./Glossary.md#plugin-struct) is busy, and `plugin_receive_message` can't run yet.
 
-The library keeps X-Plane's messages and delivers them **just after** the handler returns, in order ([Messages that arrive while the plugin is busy](./7_Plugin_State_and_Messages.md#messages-that-arrive-while-the-plugin-is-busy)). That's why the sample's `X-Plane says` lines come after `new flight at KSEA 16L`.
+The library keeps X-Plane's messages and delivers them **just after** the handler returns, in order ([Messages That Arrive While the Plugin Is Busy](./7_Plugin_State_and_Messages.md#messages-that-arrive-while-the-plugin-is-busy)). That's why the sample's `X-Plane says` lines come after `new flight at KSEA 16L`.
 
-## The aircraft
+## The Aircraft
 
 ```rust,ignore
 fn log_aircraft() {
@@ -215,10 +215,10 @@ fn log_aircraft() {
 }
 ```
 
-- `count_aircraft()` gives an `AircraftCount`: how many aircraft X-Plane has room for (`total`), how many are flying (`active`), both counting the user's, and which plugin, if any, controls the AI aircraft (`controller`).
-- `aircraft_model(index)` gives an `AircraftModel`, the aircraft's `.acf` file: `file_name` and its full `path`. Index 0 (`USER_AIRCRAFT`) is the user's; the AI aircraft are 1, 2 and so on. `None` means the slot is empty.
+- `count_aircraft()` gives an `AircraftCount`. It says how many aircraft X-Plane has room for (`total`) and how many are flying (`active`), both counting the user's. It also says which plugin, if any, controls the AI aircraft (`controller`).
+- `aircraft_model(index)` gives an `AircraftModel`, the aircraft's `.acf` file, with `file_name` and its full `path`. Index 0 (`USER_AIRCRAFT`) is the user's, and the AI aircraft are 1, 2 and so on. `None` means the slot is empty.
 
-## Starting a new flight
+## Starting a New Flight
 
 ```rust,ignore
 fn start_new_flight() {
@@ -243,41 +243,41 @@ fn start_new_flight() {
 }
 ```
 
-A `Flight` describes a whole new flight. `Flight::new(aircraft, start)` takes the two things every flight needs; everything else is an `Option` or a list that X-Plane fills in when it's empty:
+A `Flight` describes a whole new flight. `Flight::new(aircraft, start)` takes the two things every flight needs. Everything else is an `Option` or a list that X-Plane fills in when it's empty:
 
 | Field | Sets | Default |
 | --- | --- | --- |
-| `aircraft` | An `AircraftSpec`: the `.acf` path, and optionally a livery (`with_livery`). | (required) |
-| `start` | A `FlightStart`: where. | (required) |
+| `aircraft` | An `AircraftSpec`, the `.acf` path, and optionally a livery (`with_livery`). | (required) |
+| `start` | A `FlightStart`, saying where. | (required) |
 | `engines_running` | Whether every engine starts running. | Off |
-| `time` | A `FlightTime`: the computer's clock (`System`), local or GMT time on a day of the year, or a `TimePreset` (`Day`, `Sunset`, `Evening`, `Night`). | X-Plane's |
-| `weather` | A `FlightWeather`: real weather (`Real`), or a `WeatherScenario`. | X-Plane's |
-| `weight` | A `FlightWeight`: payload and fuel per tank, in kg. | The aircraft's |
-| `failures` | `Failures`: systems that fail, and when. | X-Plane's |
+| `time` | A `FlightTime`. It's the computer's clock (`System`), local or GMT time on a day of the year, or a `TimePreset` (`Day`, `Sunset`, `Evening`, `Night`). | X-Plane's |
+| `weather` | A `FlightWeather`, either real weather (`Real`) or a `WeatherScenario`. | X-Plane's |
+| `weight` | A `FlightWeight`, the payload and fuel per tank, in kg. | The aircraft's |
+| `failures` | `Failures`, the systems that fail, and when. | X-Plane's |
 | `weapons`, `ai_aircraft`, `incursion` | Weapons to load, AI aircraft to add, and an aircraft crossing the runway. | None added |
 
-`FlightStart` is where the flight begins, exactly one of:
+`FlightStart` is where the flight begins. It's exactly one of these:
 
 | `FlightStart` | Where |
 | --- | --- |
-| `Runway { airport_id, runway, approach }` | On a runway: at the threshold, on final (`RunwayApproach::Final`), or towed (gliders). |
+| `Runway { airport_id, runway, approach }` | On a runway, at the threshold, on final (`RunwayApproach::Final`), or towed (gliders). |
 | `Ramp { airport_id, ramp }` | At a named ramp start. |
 | `GroundLatLon { … }` | On the ground at a position. |
 | `AirLatLon { … }` | In the air at a position, height and speed. |
 | `Boat { … }` | On a boat, such as the carrier. |
 
-`init_flight(&flight)` ends the current flight and starts the new one. Because the types can't express most mistakes (a flight can't have two starts), and the library checks the rest before calling X-Plane, it fails with an `InitFlightError`:
+`init_flight(&flight)` ends the current flight and starts the new one. The types can't express most mistakes (a flight can't have two starts), and the library checks the rest before calling X-Plane. It fails with an `InitFlightError`:
 
-- `Flight(FlightError)`: a value is out of range or empty, and the error names the field (`start.latitude`, say). X-Plane wasn't called.
-- `XPlane(InitResult)`: X-Plane refused it: `MissingAirport`, `MissingRunway`, `MissingRamp`, `MissingAircraft`, `MissingLivery` or `Invalid`. The current flight carries on.
+- `Flight(FlightError)` means a value is out of range or empty, and the error names the field (`start.latitude`, say). X-Plane wasn't called.
+- `XPlane(InitResult)` means X-Plane refused it, with `MissingAirport`, `MissingRunway`, `MissingRamp`, `MissingAircraft`, `MissingLivery` or `Invalid`. The current flight carries on.
 
-### The aircraft's path
+### The Aircraft's Path
 
-**A flight description takes the `.acf` path relative to the X-Plane folder, with `/` between the parts** (`Aircraft/Laminar Research/Cessna 172 SP/Cessna_172SP.acf`). `aircraft_model` gives a full path, so the sample's `this_aircraft` takes the X-Plane folder off the front (`FilePathUtilities::new().get_system_path()`, then `strip_prefix`) and joins the rest with `/`, whatever the operating system uses.
+**A flight description takes the `.acf` path relative to the X-Plane folder, with `/` between the parts** (`Aircraft/Laminar Research/Cessna 172 SP/Cessna_172SP.acf`). `aircraft_model` gives a full path. So the sample's `this_aircraft` takes the X-Plane folder off the front (`FilePathUtilities::new().get_system_path()`, then `strip_prefix`). It joins the rest with `/`, whatever the operating system uses.
 
-`set_users_aircraft` is the other way round: it takes a **full** path.
+`set_users_aircraft` is the other way around. It takes a **full** path.
 
-### A fuller flight
+### A Fuller Flight
 
 ```rust,ignore
 fn air_start(aircraft: AircraftSpec) -> Result<(), InitFlightError> {
@@ -307,11 +307,11 @@ fn air_start(aircraft: AircraftSpec) -> Result<(), InitFlightError> {
 }
 ```
 
-This one starts 900 m above Seattle-Tacoma, heading south at the aircraft's normal approach speed, at 6:30 pm local time on day 172 (late June), in real weather, with water in the fuel after 15 minutes. `AirStartSpeed` is a speed in metres per second or one of the aircraft's own (`ShortFieldApproach`, `NormalApproach`, `Cruise`).
+This one starts 900 m above Seattle-Tacoma, heading south at the aircraft's normal approach speed. It's 6:30 pm local time on day 172 (late June), in real weather, with water in the fuel after 15 minutes. `AirStartSpeed` is a speed in meters per second or one of the aircraft's own (`ShortFieldApproach`, `NormalApproach`, `Cruise`).
 
 **Failure names** are X-Plane's names for its systems, usually the failure dataref's name without `sim/operation/failures/rel_` (`fuel_water` for `rel_fuel_water`). X-Plane **ignores a name it doesn't know**, without refusing the flight, so check the failure dataref afterwards.
 
-## Changing the current flight
+## Changing the Current Flight
 
 ```rust,ignore
 fn make_it_night() {
@@ -326,11 +326,11 @@ fn make_it_night() {
 }
 ```
 
-A `FlightUpdate` changes the current flight without restarting it: weight, engines, time, weather, failures, weapons, AI aircraft or an incursion. Every field is optional; `None` (or an empty list) leaves it as it is. The aircraft and the start can't be changed this way: start a new flight instead.
+A `FlightUpdate` changes the current flight without restarting it. It can change the weight, engines, time, weather, failures, weapons, AI aircraft or an incursion. Every field is optional, and `None` (or an empty list) leaves it as it is. The aircraft and the start can't be changed this way, so start a new flight instead.
 
-`FlightUpdate` and `Flight` are marked `#[non_exhaustive]`: later versions of the library may add fields. So you can't write one with struct syntax (`FlightUpdate { time: …, ..FlightUpdate::default() }`); start from `FlightUpdate::default()` (or `Flight::new`) and set fields, as the sample does.
+`FlightUpdate` and `Flight` are marked `#[non_exhaustive]`, because later versions of the library may add fields. So you can't write one with struct syntax (`FlightUpdate { time: …, ..FlightUpdate::default() }`). Start from `FlightUpdate::default()` (or `Flight::new`) and set fields, as the sample does.
 
-## Checking a flight, and raw JSON
+## Checking a Flight, and Raw JSON
 
 X-Plane reads flights as JSON, in Laminar's [flight initialization format](https://developer.x-plane.com/article/flight-initialization-api/). `to_json()` gives what the library would send, or the first field that's wrong:
 
@@ -355,9 +355,9 @@ fn raw_json() -> Result<(), InitFlightError> {
 }
 ```
 
-**X-Plane and Laminar's page disagree** in places ([SDK discrepancy 21](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#21-the-flight-json-page-and-x-planes-parser-disagree)): some keys X-Plane reads have other names than the page says, and X-Plane refuses some combinations the page allows. The typed `Flight` uses the names X-Plane 12.4.4 reads; with raw JSON you're on your own. X-Plane may also ignore a key it doesn't know, without saying so.
+**X-Plane and Laminar's page disagree** in places ([SDK discrepancy 21](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#21-the-flight-json-page-and-x-planes-parser-disagree)). Some keys X-Plane reads have other names than the page says, and X-Plane refuses some combinations the page allows. The typed `Flight` uses the names X-Plane 12.4.4 reads. With raw JSON, you're on your own. X-Plane may also ignore a key it doesn't know, without saying so.
 
-## Moving and changing the aircraft
+## Moving and Changing the Aircraft
 
 These work on any X-Plane 12, from the same places as `init_flight`:
 
@@ -392,7 +392,7 @@ fn change_aircraft() {
 
 `set_users_aircraft(path)` loads another aircraft for the user, from a **full** path to its `.acf`, and puts it on the first runway of the nearest airport. Folder names vary between X-Plane versions and installs, so check yours. For control over where and when, use `init_flight` instead.
 
-## AI aircraft
+## AI Aircraft
 
 The AI aircraft are the other aircraft X-Plane flies. A plugin can take them over, to load models of its own and fly them itself (for multiplayer or traffic, say). Only one plugin has them at a time.
 
@@ -414,13 +414,13 @@ fn take_ai_aircraft(&mut self, acf: &Path) {
 }
 ```
 
-- `PlanesAccess::acquire(models)` takes exclusive access, or fails with `AcquireError::Unavailable` if another plugin has it. `PlanesAccess` is a [handle](./Glossary.md#handle): **dropping it gives access back.**
-- With it: `set_active_aircraft_count(count)` (counting the user's), `set_aircraft_model(index, path)` (a full `.acf` path; slot 0 is the user's and is refused), and `disable_ai(index)`.
-- `acquire_or_wait(models, closure)` is like `acquire`, but if another plugin has access, the closure runs once when it lets go; then call `acquire` again.
+- `PlanesAccess::acquire(models)` takes exclusive access, or fails with `AcquireError::Unavailable` if another plugin has it. `PlanesAccess` is a [handle](./Glossary.md#handle), and **dropping it gives access back.**
+- With access, you can call `set_active_aircraft_count(count)` (counting the user's), `set_aircraft_model(index, path)` and `disable_ai(index)`. `set_aircraft_model` takes a full `.acf` path, and refuses slot 0, which is the user's.
+- `acquire_or_wait(models, closure)` is like `acquire`, but if another plugin has access, the closure runs once when it lets go. Then call `acquire` again.
 
-**Pass an empty list to `acquire`.** It can ask X-Plane to load models, but in X-Plane 12.4.4 it loaded none of them, as entry 0 or entry 1 ([SDK discrepancy 15](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#15-xplmacquireplanes-ignores-its-model-list)). Load models with `set_aircraft_model` instead, which works.
+**Pass an empty list to `acquire`.** It can ask X-Plane to load models, but in X-Plane 12.4.4 it loaded none of them, whether as entry 0 or entry 1 ([SDK discrepancy 15](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#15-xplmacquireplanes-ignores-its-model-list)). Load models with `set_aircraft_model` instead, which works.
 
-**Give access back when asked.** When another plugin wants the AI aircraft, X-Plane sends you a `ReleasePlanes` message. Traffic should let go; a network with real pilots may decide not to:
+**Give access back when asked.** When another plugin wants the AI aircraft, X-Plane sends you a `ReleasePlanes` message. Traffic should let go. A network with real pilots may decide not to:
 
 ```rust,ignore
 fn on_message(&mut self, msg: &PluginMessage) {
@@ -433,8 +433,12 @@ fn on_message(&mut self, msg: &PluginMessage) {
 
 X-Plane also takes access back if your plugin is disabled.
 
-**Careful with `disable_ai`.** Once, in X-Plane 12.4.4, X-Plane stopped responding just after `disable_ai`, on an AI aircraft loaded in the air seconds before. On the ground it worked every time. It hasn't been reproduced ([SDK discrepancy 18](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#18-x-plane-froze-after-xplmdisableaiforplane)).
+<div class="warning">
 
-## What hasn't been tried
+`disable_ai` once froze X-Plane 12.4.4. It was called on an AI aircraft loaded in the air seconds before. On the ground it worked every time, and the freeze hasn't been reproduced ([SDK discrepancy 18](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#18-x-plane-froze-after-xplmdisableaiforplane)). Until it's understood, avoid calling `disable_ai` on an aircraft that was just loaded in the air.
 
-`ex15_planes` has been run in X-Plane 12.4.4 on macOS, with every item in its menus. Some parts of a `Flight` had no visible effect there: of the incursion steps, only arming did anything. This chapter's sample and fragments have been compiled, not run.
+</div>
+
+## What Hasn't Been Tried
+
+`ex15_planes` has been run in X-Plane 12.4.4 on macOS, with every item in its menus. Some parts of a `Flight` had no visible effect there. Of the incursion steps, only arming did anything. This chapter's sample and fragments have been compiled, not run.

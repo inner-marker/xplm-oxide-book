@@ -98,7 +98,7 @@ fn wingtip_cones(cone: &ObjectRef) -> Result<Instance, InstanceError> {
         .object(cone, ObjectDrawInfo::new(HALF_SPAN_M, 0.0, 0.0, 0.0, 0.0, 0.0))
         .coordinate_space(CoordinateSpace::AircraftExterior { aircraft: 0 })
         .build()?;
-    // At the aircraft's centre of gravity, unturned: the cones keep their offsets from it.
+    // At the aircraft's center of gravity, unturned: the cones keep their offsets from it.
     instance.set_position(&ObjectDrawInfo::default(), &[])?;
     Ok(instance)
 }

@@ -82,7 +82,7 @@ fn log_flight_plan() {
 /// Narrow a latitude or longitude to the `f32` the navaid search takes.
 ///
 /// Rust has no conversion from `f64` to `f32` except `as`. An `f32` keeps a latitude or
-/// longitude to about a metre, plenty for finding the nearest airport.
+/// longitude to about a meter, plenty for finding the nearest airport.
 #[expect(
     clippy::as_conversions,
     clippy::cast_possible_truncation,
@@ -115,7 +115,7 @@ impl Plugin for NavigationPlugin {
     }
 
     fn plugin_enable(&mut self) {
-        // Not now: during start-up the navaid database may still be loading. The first flight
+        // Not now: during startup the navaid database may still be loading. The first flight
         // loop runs once a flight is loaded.
         if let Some(flight_loop) = &self.search_once {
             flight_loop.schedule_loops(1, true);

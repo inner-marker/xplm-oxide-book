@@ -1,10 +1,10 @@
 # Camera
 
-A plugin can take X-Plane's camera and decide, every [frame](./Glossary.md#frame), where it is and where it looks: for a replay, a tour around the aircraft, or a view of something the plugin draws. While it has the camera, the user's own views don't move it.
+A plugin can take X-Plane's camera and decide, every [frame](./Glossary.md#frame), where it is and where it looks. Use it for a replay, a tour around the aircraft, or a view of something the plugin draws. While it has the camera, the user's own views don't move it.
 
 The camera works on any X-Plane 12. The library's matching example is [`ex9_camera_control`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex9_camera_control.rs), which places the camera beside the aircraft.
 
-## The code
+## The Code
 
 ```rust,no_run
 use xplm_oxide::prelude::*;
@@ -13,10 +13,10 @@ use xplm_oxide::prelude::*;
 const CLOCK: &str = "sim/time/total_running_time_sec";
 const MENU_NAME: &str = "Camera Tour";
 
-/// How fast the camera turns, in degrees a second, and rises, in metres a second.
+/// How fast the camera turns, in degrees a second, and rises, in meters a second.
 const TURN_RATE: f32 = 20.0;
 const RISE_RATE: f32 = 2.0;
-/// How far it rises before it stops, in metres.
+/// How far it rises before it stops, in meters.
 const MAX_RISE: f32 = 50.0;
 
 #[xplm_plugin(
@@ -149,9 +149,9 @@ impl Plugin for CameraPlugin {
 }
 ```
 
-**Plugins → Camera Tour → Take the camera** takes the camera where your view is now. It turns slowly to the right, and rises 2 m a second for 25 seconds. Pick any view (press a view key, or use the View menu) and X-Plane takes the camera back; [`Log.txt`](./Glossary.md#logtxt) says `camera: X-Plane took the camera back`. **Give the camera back** does the same from the menu.
+**Plugins → Camera Tour → Take the camera** takes the camera where your view is now. It turns slowly to the right, and rises 2 m a second for 25 seconds. Pick any view (press a view key, or use the View menu) and X-Plane takes the camera back. [`Log.txt`](./Glossary.md#logtxt) then says `camera: X-Plane took the camera back`. **Give the camera back** does the same from the menu.
 
-## Taking the camera
+## Taking the Camera
 
 ```rust,ignore
 self.camera = Some(CameraControlHandle::create_plugin_fn::<Self>(
@@ -160,7 +160,7 @@ self.camera = Some(CameraControlHandle::create_plugin_fn::<Self>(
 ));
 ```
 
-A `CameraControlHandle` controls the camera while it exists. It's a [handle](./Glossary.md#handle): keep it in the [plugin struct](./Glossary.md#plugin-struct), and **drop it to give the camera back**.
+A `CameraControlHandle` controls the camera while it exists. It's a [handle](./Glossary.md#handle), so keep it in the [plugin struct](./Glossary.md#plugin-struct), and **drop it to give the camera back**.
 
 `CameraControlDuration` says how long you want the camera:
 
@@ -190,9 +190,9 @@ fn with_closure() -> CameraControlHandle {
 }
 ```
 
-**Only one plugin has the camera at a time.** Taking it again, by you or another plugin, replaces the old controller: X-Plane stops calling the old callback, and dropping the old handle then leaves the camera alone. `handle.is_in_control()` says whether yours still has it.
+**Only one plugin has the camera at a time.** Taking it again, by you or another plugin, replaces the old controller. X-Plane stops calling the old callback, and dropping the old handle then leaves the camera alone. `handle.is_in_control()` says whether yours still has it.
 
-## The callback
+## The Callback
 
 ```rust,ignore
 fn on_camera(&mut self, position: &mut CameraPosition, is_losing_control: bool) -> bool {
@@ -202,25 +202,25 @@ X-Plane calls it once a frame, as it draws, with a `CameraPosition` to fill in:
 
 | Field | Meaning |
 | --- | --- |
-| `x`, `y`, `z` | Where the camera is, in metres, in [local coordinates](./Glossary.md#local-coordinates): +x east, +y up, +z south. |
+| `x`, `y`, `z` | Where the camera is, in meters, in [local coordinates](./Glossary.md#local-coordinates) (+x east, +y up, +z south). |
 | `pitch` | Degrees, positive up. |
 | `heading` | Degrees true, 0 north, increasing clockwise. |
 | `roll` | Degrees, positive right wing down. |
-| `zoom` | 1.0 normal; above zooms in, below zooms out. |
+| `zoom` | 1.0 is normal. Above zooms in, below zooms out. |
 
-- **Fill in every field,** and return `true` to keep the camera. What's in `position` when the callback starts is undefined: don't build on it. The sample builds the new position from `self.start` instead (`..self.start` copies the fields it doesn't set).
+- **Fill in every field,** and return `true` to keep the camera. What's in `position` when the callback starts is undefined, so don't build on it. The sample builds the new position from `self.start` instead (`..self.start` copies the fields it doesn't set).
 - **Return `false` to give the camera back.** The callback isn't called again.
 - **When X-Plane takes the camera away**, the callback is called once more with `is_losing_control` set to `true`. The position doesn't matter then, and the return value is ignored. Use it to tidy up or log.
 
-The callback runs every frame, so keep it cheap: here, a [dataref](./Glossary.md#dataref) read and some arithmetic.
+The callback runs every frame, so keep it cheap. Here it's a [dataref](./Glossary.md#dataref) read and some arithmetic.
 
-## Starting from the current view
+## Starting from the Current View
 
-`read_camera_position()` gives the camera's position now, whoever controls it. The sample reads it when the user takes the camera, and moves the camera from there: `heading` grows with time (`rem_euclid(360.0)` keeps it between 0 and 360), and `y` grows until it has risen `MAX_RISE` metres.
+`read_camera_position()` gives the camera's position now, whoever controls it. The sample reads it when the user takes the camera, and moves the camera from there. `heading` grows with time (`rem_euclid(360.0)` keeps it between 0 and 360), and `y` grows until it has risen `MAX_RISE` meters.
 
 The sample measures time with X-Plane's clock dataref, `sim/time/total_running_time_sec`, from the moment it took the camera.
 
-## Placing the camera near the aircraft
+## Placing the Camera near the Aircraft
 
 To put the camera somewhere in the world, such as beside the aircraft, convert latitude, longitude and elevation to local coordinates with `world_to_local_coordinates`:
 
@@ -246,13 +246,13 @@ fn beside_aircraft(
 }
 ```
 
-**`world_to_local_coordinates` gives `f64`s, but `CameraPosition` holds `f32`s.** Rust can only narrow an `f64` to an `f32` with an `as` conversion, which this book's samples otherwise avoid: `as` silently loses precision, or saturates, when a value doesn't fit. Here losing precision is fine, so one small helper does it, says why, and marks it with `#[expect]` so Clippy knows it's on purpose:
+**`world_to_local_coordinates` gives `f64`s, but `CameraPosition` holds `f32`s.** Rust can narrow an `f64` to an `f32` only with an `as` conversion, which this book's samples otherwise avoid. `as` silently loses precision, or saturates, when a value doesn't fit. Here losing precision is fine, so one small helper does it, says why, and marks it with `#[expect]` so Clippy knows it's on purpose:
 
 ```rust,ignore
 /// Narrow a local coordinate to the `f32` the camera position holds.
 ///
 /// Rust has no conversion from `f64` to `f32` except `as`. Local coordinates are within a few
-/// hundred kilometres of the origin, so an `f32` still keeps them to well under a metre.
+/// hundred kilometers of the origin, so an `f32` still keeps them to well under a meter.
 #[expect(
     clippy::as_conversions,
     clippy::cast_possible_truncation,
@@ -265,7 +265,7 @@ fn to_f32(value: f64) -> f32 {
 
 The library's `ex9_camera_control` does the same.
 
-## Who has the camera
+## Who Has the Camera
 
 ```rust,ignore
 fn status(handle: Option<&CameraControlHandle>) {
@@ -280,12 +280,12 @@ fn status(handle: Option<&CameraControlHandle>) {
 ```
 
 - `is_camera_being_controlled()` gives `Some(duration)` if any plugin controls the camera, or `None`. The [SDK](./Glossary.md#sdk) can't say which plugin.
-- `dont_control_camera()` gives the camera back without dropping a handle. The SDK warns against calling it unless you have the camera, so prefer dropping your handle: that only gives the camera back if you still have it.
+- `dont_control_camera()` gives the camera back without dropping a handle. The SDK warns against calling it unless you have the camera, so prefer dropping your handle. That gives the camera back only if you still have it.
 
-## Dropping the handle
+## Dropping the Handle
 
-The sample drops the handle in `plugin_stop`, so X-Plane has its camera back when the plugin stops. Don't drop it inside its own callback (return `false` instead): the camera is given back, but the callback is leaked (kept in memory for good) rather than freed while it's running. Create and drop the handle on the [main thread](./Glossary.md#main-thread).
+The sample drops the handle in `plugin_stop`, so X-Plane has its camera back when the plugin stops. Don't drop it inside its own callback. Return `false` instead. Dropping it there gives the camera back, but the callback is leaked (kept in memory for good) rather than freed while it's running. Create and drop the handle on the [main thread](./Glossary.md#main-thread).
 
-## What hasn't been tried
+## What Hasn't Been Tried
 
 `ex9_camera_control` has been run in X-Plane 12.4.4 on macOS. This chapter's sample and fragments have been compiled, not run.
