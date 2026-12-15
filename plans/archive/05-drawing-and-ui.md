@@ -1,8 +1,8 @@
 # 05: Drawing and UI chapters (11 to 13)
 
-**Status:** approved 2026-12-14; in progress.
+**Status:** approved 2026-12-14; done 2026-12-14.
 
-The Drawing and UI group of [plan 02](02-cover-the-rest-of-the-crate.md): chapters 11 Panel Graphics, 12 Widgets and 13 Avionics Devices. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Drawing and UI" part heading to `SUMMARY.md`, after Core and before Additional Topics.
+The Drawing and UI group of [plan 02](../02-cover-the-rest-of-the-crate.md): chapters 11 Panel Graphics, 12 Widgets and 13 Avionics Devices. Written one at a time, in this order, each reviewed and committed on its own. The first adds the "Drawing and UI" part heading to `SUMMARY.md`, after Core and before Additional Topics.
 
 Each chapter follows chapters 7 to 10: a whole plugin first (a copy of `checks/examples/chN_*.rs`), then a section per part of it, then the rest of the API in tables and short fragments (checked in `checks/examples/chN_fragments.rs`). Glossary links at first use; new terms are added to the glossary in the same step.
 
@@ -78,4 +78,4 @@ To list in the summary, for xplm-oxide:
 - [x] Plan approved (2026-12-14)
 - [x] 11 Panel Graphics, and the "Drawing and UI" part heading (2026-12-14): `ch11_panel_graphics`, `ch11_fragments`; chapter 9's forward references now link to it. The `Font` question: the chapter follows the `Font` docs (a violation is logged)
 - [x] 12 Widgets (2026-12-14): `ch12_widgets` (events through `on_event_plugin_fn`, handler set after the controls are made), `ch12_fragments`; glossary: Widget; chapter 10's forward reference now links here. Whether `on_event_plugin_fn` gets every event the sample needs is reasoned from the source, not tried in-sim
-- [ ] 13 Avionics Devices
+- [x] 13 Avionics Devices (2026-12-14): `ch13_avionics` (a device with a screen, a bezel with two buttons, and a brightness callback, made in `plugin_enable` and dropped in `plugin_disable`), `ch13_fragments` (customising the G1000 PFD, `built_in`, `bind_object`, VR, SVT and map displays); glossary: Avionics device, Bezel, Texel; chapter 11's forward reference now links here. The sample and fragments are compiled, not run in-sim

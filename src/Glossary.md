@@ -4,6 +4,14 @@ The words this book uses in a particular sense. Some are X-Plane's, some are Rus
 
 ## X-Plane terms
 
+### Avionics device
+
+A cockpit screen, such as a GPS, a PFD or a CDU. X-Plane draws it on the aircraft's 3D panel and in a pop-up window. A plugin can draw over X-Plane's own devices or create new ones. See [Avionics Devices](./13_Avionics_Devices.md).
+
+### Bezel
+
+The frame around an [avionics device](#avionics-device)'s screen, with its buttons and knobs. A plugin's own device can draw one; it shows only in the device's pop-up window. See [Screen and bezel](./13_Avionics_Devices.md#screen-and-bezel).
+
 ### Boxel
 
 X-Plane's unit for positions and sizes in its user interface. A boxel is a pixel at 100% interface scale, and two pixels at 200%, so windows keep their size next to X-Plane's own. See [Windows](./9_Windows.md#where-a-window-goes).
@@ -107,6 +115,10 @@ A version of the SDK, written XPLM 4.0, 4.1, … 4.4. Each X-Plane version suppo
 ### Signature
 
 A plugin's unique ID, such as `com.example.barebones`. Other plugins find yours by its signature. It's reverse-DNS style: your domain, backwards, then the plugin's name.
+
+### Texel
+
+A pixel of a texture: a picture X-Plane draws onto something, such as an [avionics device](#avionics-device)'s screen. X-Plane scales the picture to fit, so a texel may cover more or fewer pixels on your monitor. See [Screen and bezel](./13_Avionics_Devices.md#screen-and-bezel).
 
 ### Widget
 

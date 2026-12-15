@@ -293,7 +293,7 @@ In X-Plane, a window shows a round dial with a needle at 0 knots, a readout, and
 
 ## Where drawing happens
 
-Panel Graphics calls only work **inside a draw callback**: a window's ([Windows](./9_Windows.md)) or a cockpit device's (the Avionics Devices chapter, to come). X-Plane calls it every [frame](./Glossary.md#frame) and doesn't keep what you drew, so the [callback](./Glossary.md#callback) draws everything, every time, from the current values. The sample's `draw_gauge` runs every frame and reads the airspeed afresh.
+Panel Graphics calls only work **inside a draw callback**: a window's ([Windows](./9_Windows.md)) or a cockpit device's ([Avionics Devices](./13_Avionics_Devices.md)). X-Plane calls it every [frame](./Glossary.md#frame) and doesn't keep what you drew, so the [callback](./Glossary.md#callback) draws everything, every time, from the current values. The sample's `draw_gauge` runs every frame and reads the airspeed afresh.
 
 **Make fonts and images outside the draw callback.** X-Plane forbids creating or destroying fonts and texture atlases while drawing, and logs a violation if you do. Make them before (the sample loads its font in `plugin_start`) and keep them until the drawing stops.
 

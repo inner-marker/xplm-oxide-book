@@ -20,6 +20,7 @@
 
 - [Panel Graphics](./11_Panel_Graphics.md)
 - [Widgets](./12_Widgets.md)
+- [Avionics Devices](./13_Avionics_Devices.md)
 
 # Additional Topics
 

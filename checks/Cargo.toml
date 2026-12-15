@@ -138,3 +138,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch12_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch13_avionics"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch13_fragments"
+crate-type = ["cdylib"]
