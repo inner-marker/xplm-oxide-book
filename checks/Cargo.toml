@@ -1,0 +1,234 @@
+# Compile checks for the book's code samples (plan 01, decision 4).
+#
+# Each whole-plugin sample in the book is an example target here, named after its chapter
+# (`ch2_barebones`, ...). The book's copy and this one must stay the same. Check them all with:
+#
+#     cargo clippy --examples --all-features -- -D warnings
+#
+# The Dear ImGui samples need the `imgui` feature, which builds C++ (so it needs a C++ compiler);
+# without `--all-features` they're skipped.
+#
+# xplm-oxide is a path dependency on the workspace next to this one. Cargo builds it into
+# `checks/target/`, never into `../xplm-oxide`.
+
+[workspace]
+
+[package]
+name = "xplm-oxide-book-checks"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+xplm-oxide = { path = "../../xplm-oxide" }
+# Navaid frequencies are `uom` quantities, which xplm-oxide doesn't re-export (chapter 18).
+uom = "0.38"
+
+[features]
+imgui = ["xplm-oxide/imgui"]
+
+# AGENTS.md's code sample rules, as lints: no panics, no `as`, SAFETY comments, no stdout.
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+as_conversions = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+string_slice = "deny"
+undocumented_unsafe_blocks = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+
+[lints.rust]
+unused_results = "deny"
+
+[[example]]
+name = "ch2_barebones"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch3_flight_loop"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch3_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch4_datarefs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch4_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch5_commands"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch5_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch6_utilities"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch6_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch7_messages"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch7_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch8_menus"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch8_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch9_windows"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch9_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch10_imgui"
+crate-type = ["cdylib"]
+required-features = ["imgui"]
+
+[[example]]
+name = "ch10_fragments"
+crate-type = ["cdylib"]
+required-features = ["imgui"]
+
+[[example]]
+name = "ch24_background_threads"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "appendix_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch11_panel_graphics"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch11_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch12_widgets"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch12_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch13_avionics"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch13_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch14_published_datarefs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch14_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch15_counter_writer"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch15_counter_watcher"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch15_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch16_other_plugins"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch16_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch17_camera"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch17_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch18_navigation"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch18_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch19_aircraft"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch19_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch20_weather"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch20_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch21_sound"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch21_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch22_map"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch22_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch23_objects"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch23_fragments"
+crate-type = ["cdylib"]
