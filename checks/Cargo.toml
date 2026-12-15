@@ -21,6 +21,8 @@ publish = false
 
 [dependencies]
 xplm-oxide = { path = "../../xplm-oxide" }
+# Navaid frequencies are `uom` quantities, which xplm-oxide doesn't re-export (chapter 18).
+uom = "0.38"
 
 [features]
 imgui = ["xplm-oxide/imgui"]
@@ -181,4 +183,12 @@ crate-type = ["cdylib"]
 
 [[example]]
 name = "ch17_fragments"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch18_navigation"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch18_fragments"
 crate-type = ["cdylib"]

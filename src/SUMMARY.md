@@ -31,6 +31,7 @@
 # The Simulation
 
 - [Camera](./17_Camera.md)
+- [Navigation](./18_Navigation.md)
 
 # Additional Topics
 
