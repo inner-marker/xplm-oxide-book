@@ -164,6 +164,10 @@ Rust's way of stopping when something goes wrong that the code didn't handle, e.
 
 A module that re-exports what you usually need, so one `use` brings it all in. Every sample in this book starts with `use xplm_oxide::prelude::*;`.
 
+### Rc and Cell
+
+Two standard library types that let several closures share one value on the same thread. `Rc<T>` (reference counted) is a pointer that can be cloned: every clone points to the same value, which lives until the last clone is dropped. `Cell<T>` lets you change a value through a shared reference (`get` and `set`); `RefCell<T>` does the same for values you borrow, such as a `Vec`. Neither can be sent to another thread: for that, see [Arc and atomics](#arc-and-atomics). See [Where the state lives](./14_Datarefs_Backed_by_Closures.md#where-the-state-lives).
+
 ### Thread
 
 A line of code running alongside others. X-Plane calls plugins on its [main thread](#main-thread); a plugin can start threads of its own for slow work, but only the main thread may call the SDK. See [Background Threads](./24_Background_Threads.md).

@@ -227,7 +227,7 @@ Once it's created, any plugin can find it by name, read it and write it. So can 
 
 **Dropping the handle unregisters the dataref.** The dataref then becomes "[orphaned](./Glossary.md#orphaned-dataref)": other plugins' handles to it still work, but reading it gives `0` (or no values, for an array), and it can't be written. If your plugin is reloaded and creates it again, those handles work again. So keep the handle in the [plugin struct](./Glossary.md#plugin-struct) for as long as the dataref should exist.
 
-A dataref created this way stores a value. For a dataref whose value is worked out each time it's read, or whose writes are checked, see `PublishedDataRef` and the library's [`ex20_closure_datarefs`](https://github.com/inner-marker/xplm-oxide/blob/master/examples/ex20_closure_datarefs.rs). A later chapter covers it.
+A dataref created this way stores a value. For a dataref whose value is worked out each time it's read, or whose writes are checked, see [Datarefs Backed by Closures](./14_Datarefs_Backed_by_Closures.md).
 
 ## A dataref of any type
 

@@ -22,6 +22,10 @@
 - [Widgets](./12_Widgets.md)
 - [Avionics Devices](./13_Avionics_Devices.md)
 
+# Between Plugins
+
+- [Datarefs Backed by Closures](./14_Datarefs_Backed_by_Closures.md)
+
 # Additional Topics
 
 - [Background Threads](./24_Background_Threads.md)

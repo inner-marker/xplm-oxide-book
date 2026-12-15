@@ -146,3 +146,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch13_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch14_published_datarefs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "ch14_fragments"
+crate-type = ["cdylib"]

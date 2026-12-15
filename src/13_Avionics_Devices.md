@@ -541,7 +541,7 @@ fn draw_displays(svt: &SvtDisplay, map: &MapDisplay) {
 
 - `SvtDisplay::new(side, pixels_per_degree)` follows the pilot's or copilot's instruments (`SvtSide`). `pixels_per_degree` is the scale: with the same scale, a larger rectangle shows more of the world, not a closer view.
 - `svt.draw_in(features, rect, overrides)` draws the `SvtFeatures` you choose (terrain, runways, obstacles, traffic, the flight path and more, or `ALL_LAYERS`). `overrides` (an `SvtOverrides`) replaces values X-Plane would take from the aircraft (pitch, roll, heading and more) for this draw; pass `None` to use the aircraft's own.
-- `map.draw_in(&view, overrides)` draws the `MapDisplayLayers` in `view.rect`. Weather radar and terrain warnings (EGPWS) can't be drawn together, nor NEXRAD and infrared cloud tops; airport layouts show only when zoomed in close. `MapOverrides` sets the centre, range and orientation; without it, the map follows the aircraft and its range knob.
+- `map.draw_in(&view, overrides)` draws the `MapDisplayLayers` in `view.rect`. Weather radar and terrain warnings (EGPWS) can't be drawn together, and only one of `NEXRAD`, `CLOUDS` and `COLOR_IR` can be shown at a time; airport layouts show only when zoomed in close. `MapOverrides` sets the centre, range and orientation; without it, the map follows the aircraft and its range knob.
 - `map.project(&view, overrides, latitude, longitude)` says where a place is on the map, to draw a symbol there; `unproject` does the reverse, for clicks.
 - **Both draw nothing until X-Plane has loaded their terrain,** which takes a moment after they're made. Each keeps its own terrain, so make one per view.
 - Neither needs a transform: each sets up its own projection inside `rect`.
