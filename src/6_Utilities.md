@@ -227,7 +227,7 @@ reload_scenery();
 The [logging macros](./2_Barebones.md#logging) are what you'll normally use. There are three more ways to log:
 
 - **`debug_string(text)`** writes to `Log.txt` directly, with no plugin log file. X-Plane writes the file to disk straight away, which costs time, so don't use it for routine logging.
-- **`dbg_xp!` and `dbg_xp_msg!`** log with the plugin's name, the source file and the line number in front, like Rust's `dbg!`. Their docs say they only log in debug builds, but at the moment they log in release builds too (a bug in the library). Put them inside `#[cfg(debug_assertions)]` until it's fixed.
+- **`dbg_xp!` and `dbg_xp_msg!`** log with the plugin's name, the source file and the line number in front, like Rust's `dbg!`. They only log in debug builds: in a release build they do nothing, and their arguments aren't worked out. So use them for progress messages while you develop, and `log!` for anything a user may need to see, such as errors.
 
 **Don't fill `Log.txt`.** X-Plane and every plugin share it, and the SDK asks plugins not to leave routine diagnostic logging on in a plugin they ship: it hides other people's errors.
 

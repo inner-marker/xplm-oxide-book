@@ -316,4 +316,4 @@ fn plugin_stop(&mut self) {
 }
 ```
 
-Dropping the `Menu` destroys the submenu and frees its handler. But the item you added to the Plugins menu with `append_item_to` isn't part of your `Menu`, and destroying the submenu doesn't remove it. Remove it with `remove_item_from`, using the index `append_item_to` returned. That matters most with **Reload this plugin**: the reloaded plugin adds the item again.
+Dropping the `Menu` destroys the submenu and frees its handler. (You may drop it inside its own handler, e.g. for a **Remove this menu** item, as `ex7_menus` has: the submenu goes, and its handler is leaked rather than freed, with a line in `Log.txt`.) But the item you added to the Plugins menu with `append_item_to` isn't part of your `Menu`, and destroying the submenu doesn't remove it. Remove it with `remove_item_from`, using the index `append_item_to` returned. That matters most with **Reload this plugin**: the reloaded plugin adds the item again.

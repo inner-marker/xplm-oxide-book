@@ -242,3 +242,5 @@ fn plugin_stop(&mut self) {
 Setting the field to `None` drops the handle, which destroys the flight loop. This line isn't strictly needed: xplm-oxide drops the whole plugin struct after `plugin_stop`, and the handle with it. It's there to make the clean-up easy to see.
 
 To stop a flight loop for a while without destroying it, call `deactivate()`, or return `0.0` from the callback.
+
+**To stop it from inside its own callback, return `0.0`** rather than dropping the handle (`self.flight_loop = None`). Dropping it there is safe: X-Plane destroys the flight loop, but the callback is still running, so xplm-oxide can't free it. It's leaked instead, and a line goes to `Log.txt`. The same goes for a `CommandHandler` or a `Menu` dropped inside its own handler.

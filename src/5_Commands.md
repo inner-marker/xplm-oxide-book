@@ -203,7 +203,9 @@ if let Ok(command) = Command::find("sim/flight_controls/landing_gear_toggle") {
 }
 ```
 
-`once` runs a quick press: `Begin`, then `End`, straight away. To hold a command down, call `begin`, and later `end`:
+`once` runs a quick press. Before it returns, each handler is called three times: `Begin`, one `Continue`, then `End`. X-Plane's header says only that the command begins and ends, so a handler that counts phases may not expect the `Continue` ([SDK discrepancy 23](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#23-xplmcommandonce-sends-a-continue-phase-too)).
+
+To hold a command down, call `begin`, and later `end`:
 
 ```rust,ignore
 // When the brakes should go on:
@@ -233,6 +235,8 @@ The same happens with any callback that has the plugin struct, such as a menu ha
 
 - **Don't run your own command to do your own work.** Call the method that does the work directly. Run the command only for *other* plugins' and X-Plane's commands.
 - **Use a handler that doesn't need the plugin struct**, `register_handler` or `register_handler_fn`.
+
+**A handler that runs its own command** (say, `once()` on the command it handles) is called again by X-Plane while it's still running. Those inner calls don't reach your handler, with any of the `register_*` functions: xplm-oxide logs each one and passes the command on (`Continue`).
 
 ## Stopping
 
