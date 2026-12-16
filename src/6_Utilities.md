@@ -132,10 +132,10 @@ Because `#[xplm_plugin]` turns on [native paths](./Glossary.md#native-paths), th
 
 Use it to find files you ship with the plugin. Don't build the path from the X-Plane folder. The plugin may be installed in `Resources/plugins/`, in an aircraft, or in a scenery package, and `plugin_folder()` finds it in all three.
 
-`cargo xplm-install` installs a folder of your files next to the plugin as `assets/`. Name the folder in your `Cargo.toml`:
+`cargo xplm install` installs a folder of your files next to the plugin as `assets/`. Name the folder in your `Cargo.toml`:
 
 ```toml
-[package.metadata.xplm-install]
+[package.metadata.xplm]
 assets = "assets"
 ```
 

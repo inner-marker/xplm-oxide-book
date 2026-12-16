@@ -180,23 +180,23 @@ On macOS, overwriting a plugin that X-Plane has loaded crashes X-Plane. Copy the
 
 </div>
 
-### With `cargo xplm-install`
+### With `cargo xplm install`
 
 `xplm-oxide` comes with a Cargo command that builds the plugin and installs it in one step. Install the command once:
 
 ```sh
-cargo install --git https://github.com/inner-marker/xplm-oxide cargo-xplm-install
+cargo install cargo-xplm
 ```
 
 Then, in your plugin's folder:
 
 ```sh
-cargo xplm-install --release --global
+cargo xplm install --release --global
 ```
 
 `--global` installs into `Resources/plugins/`. Without it, the command asks whether to install globally, into an aircraft, or into a scenery package. It finds X-Plane by itself, and prints which one it chose and why. Replacing a plugin that X-Plane has loaded is safe on macOS.
 
-It isn't on crates.io yet, and so far it's been tried with X-Plane on macOS only. Its options and limits are in the [`cargo-xplm-install` README](https://github.com/inner-marker/xplm-oxide/blob/master/crates/cargo-xplm-install/README.md). The appendix [Building, Installing and Shipping](./Appendix_Building_and_Shipping.md) covers the command, X-Plane versions and shipping in full.
+So far it's been tried with X-Plane on macOS only. Its options and limits are in the [`cargo-xplm` README](https://crates.io/crates/cargo-xplm). The appendix [Building, Installing and Shipping](./Appendix_Building_and_Shipping.md) covers the command, X-Plane versions and shipping in full.
 
 ## Check That It Loaded
 

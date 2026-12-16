@@ -23,28 +23,28 @@ With `panic = "abort"` in a `Cargo.toml` profile, any [panic](./Glossary.md#pani
 
 `xplm-oxide`'s own examples are built with `opt-level = 3`, `lto = "fat"`, `strip = "symbols"` and `overflow-checks = true` in `[profile.release]`. Those are the library's settings for its own workspace, not something your plugin needs. Cargo's defaults work.
 
-## Installing with `cargo xplm-install`
+## Installing with `cargo xplm install`
 
-`cargo xplm-install` builds a plugin and copies it into X-Plane, in the right layout. Install the command once:
+`cargo xplm install` builds a plugin and copies it into X-Plane, in the right layout. Install the command once:
 
 ```sh
-cargo install --git https://github.com/inner-marker/xplm-oxide cargo-xplm-install
+cargo install cargo-xplm
 ```
 
-Cargo puts it in `~/.cargo/bin`. To update it, run the same command with `--force`. To remove it, run `cargo uninstall cargo-xplm-install`.
+Cargo puts it in `~/.cargo/bin`, and runs it as `cargo xplm`. To update it, run the same command again. To remove it, run `cargo uninstall cargo-xplm`. `cargo xplm` on its own lists its subcommands (so far only `install`); it never installs anything.
 
-**It isn't on crates.io yet, and its name may change.** So far it's been tried with X-Plane on macOS only. On Windows and Linux it builds and lays out plugins in the library's automated builds (CI), but hasn't been tried with X-Plane.
+So far it's been tried with X-Plane on macOS only. On Windows and Linux it builds and lays out plugins in the library's automated builds (CI), but hasn't been tried with X-Plane.
 
 ### Using It
 
 Run it in your plugin's folder:
 
 ```sh
-cargo xplm-install                                                # debug build; asks where
-cargo xplm-install --release --global                             # optimized, into Resources/plugins/
-cargo xplm-install --aircraft "Laminar Research/Cessna 172 SP"    # into that aircraft
-cargo xplm-install --scenery "KSEA Demo Area"                     # into that scenery package
-cargo xplm-install --release --out-dir dist                       # into dist/, not X-Plane
+cargo xplm install                                                # debug build; asks where
+cargo xplm install --release --global                             # optimized, into Resources/plugins/
+cargo xplm install --aircraft "Laminar Research/Cessna 172 SP"    # into that aircraft
+cargo xplm install --scenery "KSEA Demo Area"                     # into that scenery package
+cargo xplm install --release --out-dir dist                       # into dist/, not X-Plane
 ```
 
 It does these steps:
@@ -86,7 +86,7 @@ A folder counts as X-Plane if it has `Resources/plugins/` inside. A folder you n
 Objects, textures, sounds and other files your plugin needs can be installed with it. Name the folder in your `Cargo.toml`:
 
 ```toml
-[package.metadata.xplm-install]
+[package.metadata.xplm]
 assets = "assets"
 ```
 
@@ -120,7 +120,18 @@ Both work from `plugin_start` on. The library's [`ex17_jumping_giant`](https://g
 | `--universal` | On macOS, builds one plugin for both Apple Silicon and Intel Macs. |
 | `--exact` | In the list, match what you type exactly instead of loosely. |
 
-`cargo xplm-install --help` lists them too. The [`cargo-xplm-install` README](https://github.com/inner-marker/xplm-oxide/blob/master/crates/cargo-xplm-install/README.md) has the details, such as the list's keys, where your recent choices are kept, and the limits.
+`cargo xplm install --help` lists them too. The [`cargo-xplm` README](https://crates.io/crates/cargo-xplm) has the details, such as the list's keys, where your recent choices are kept, and the limits.
+
+### Moving from `cargo-xplm-install`
+
+Before its first release, the command was called `cargo-xplm-install`, installed from GitHub and run as `cargo xplm-install`. If you have it, swap it for the new one:
+
+```sh
+cargo uninstall cargo-xplm-install
+cargo install cargo-xplm
+```
+
+Then run `cargo xplm install` with the same options as before, and rename `[package.metadata.xplm-install]` to `[package.metadata.xplm]` in your `Cargo.toml`. Until you do, the old table still works, with a warning asking you to rename it. If both tables set `assets`, the new one wins. Your recent choices carry over: until `cargo-xplm` has saved its own list, it reads the old one.
 
 ## Installing by Hand
 
@@ -220,7 +231,7 @@ To give a plugin to other people:
 1. **Build a release** into a folder of its own:
 
    ```sh
-   cargo xplm-install --release --out-dir dist
+   cargo xplm install --release --out-dir dist
    ```
 
    This writes `dist/<name>/<platform>/<name>.xpl`, and `dist/<name>/assets/` if the plugin has assets.
