@@ -247,12 +247,13 @@ A `Flight` describes a whole new flight. `Flight::new(aircraft, start)` takes th
 
 | Field | Sets | Default |
 | --- | --- | --- |
-| `aircraft` | An `AircraftSpec`, the `.acf` path, and optionally a livery (`with_livery`). | (required) |
+| `aircraft` | An `AircraftSpec`, the `.acf` path, and optionally a livery, by name (`with_livery`) or number (`with_livery_index`). | (required) |
 | `start` | A `FlightStart`, saying where. | (required) |
 | `engines_running` | Whether every engine starts running. | Off |
+| `start_with_running_engines` | Whether the flight starts with the engines running. | X-Plane's |
 | `time` | A `FlightTime`. It's the computer's clock (`System`), local or GMT time on a day of the year, or a `TimePreset` (`Day`, `Sunset`, `Evening`, `Night`). | X-Plane's |
-| `weather` | A `FlightWeather`, either real weather (`Real`) or a `WeatherScenario`. | X-Plane's |
-| `weight` | A `FlightWeight`, the payload and fuel per tank, in kg. | The aircraft's |
+| `weather` | A `FlightWeather`, either real weather (`Real`, or `RealAt` a chosen clock) or a `WeatherScenario`. | X-Plane's |
+| `weight` | A `FlightWeight`, the payload and fuel per tank, in kg, and optionally a slung load. | The aircraft's |
 | `failures` | `Failures`, the systems that fail, and when. | X-Plane's |
 | `weapons`, `ai_aircraft`, `incursion` | Weapons to load, AI aircraft to add, and an aircraft crossing the runway. | None added |
 
@@ -268,14 +269,44 @@ A `Flight` describes a whole new flight. `Flight::new(aircraft, start)` takes th
 
 `init_flight(&flight)` ends the current flight and starts the new one. The types can't express most mistakes (a flight can't have two starts), and the library checks the rest before calling X-Plane. It fails with an `InitFlightError`:
 
-- `Flight(FlightError)` means a value is out of range or empty, and the error names the field (`start.latitude`, say). X-Plane wasn't called.
+- `Flight(FlightError)` means the library refused the description, and X-Plane wasn't called. A value is out of range or empty, a field needs another one set too, two fields can't be used together, or a livery number is past the end (see [Liveries](#liveries)). The error names the field (`start.latitude`, say).
 - `XPlane(InitResult)` means X-Plane refused it, with `MissingAirport`, `MissingRunway`, `MissingRamp`, `MissingAircraft`, `MissingLivery` or `Invalid`. The current flight carries on.
+
+**`FlightError` is marked `#[non_exhaustive]`,** so a `match` on it needs a `_` arm. Later versions of the library may add variants.
+
+**`start_with_running_engines` and `engines_running` did the same thing** in every case the library tried, so the sample uses `engines_running`. `start_with_running_engines` works only in a new flight. X-Plane ignores it in an update, so `FlightUpdate` doesn't have it.
 
 ### The Aircraft's Path
 
 **A flight description takes the `.acf` path relative to the X-Plane folder, with `/` between the parts** (`Aircraft/Laminar Research/Cessna 172 SP/Cessna_172SP.acf`). `aircraft_model` gives a full path. So the sample's `this_aircraft` takes the X-Plane folder off the front (`FilePathUtilities::new().get_system_path()`, then `strip_prefix`). It joins the rest with `/`, whatever the operating system uses.
 
 `set_users_aircraft` is the other way around. It takes a **full** path.
+
+### Liveries
+
+An aircraft's liveries are the folders in its `liveries` folder, next to the `.acf` file. `AircraftSpec` picks one either way:
+
+- `with_livery(name)` takes a folder name (`Livery::Name`).
+- `with_livery_index(number)` takes X-Plane's number for it (`Livery::Index`). Livery 0 is the aircraft's default livery, and the folders are 1 onwards.
+
+`liveries(aircraft_path)` lists the folder names in X-Plane's order, so the list's first entry is livery 1. It takes the same relative path as `AircraftSpec`. An empty folder still counts. An aircraft without a `liveries` folder has only livery 0. If the folder can't be read, it's a `LiveryError`.
+
+```rust,ignore
+/// The Cessna in its last livery. Livery 0 is the default, and the folders are 1 onwards, so
+/// the last folder's number is the length of the list.
+fn last_livery() -> Result<AircraftSpec, String> {
+    let names = liveries(CESSNA).map_err(|err| err.to_string())?;
+    for (number, name) in (1..).zip(&names) {
+        log!("aircraft: livery {number}: {name}\n");
+    }
+    let last = u32::try_from(names.len()).map_err(|err| err.to_string())?;
+    Ok(AircraftSpec::new(CESSNA).with_livery_index(last))
+}
+```
+
+**X-Plane quietly gives the default livery for a number past the end.** So `init_flight` and `update_flight` count the folders again when you send the flight, and refuse a number that no longer exists with `FlightError::LiveryIndex`. That catches a folder deleted after you listed them. If the folder can't be read then, it's `FlightError::Liveries`.
+
+The number is sent as `livery_index`, a key that Laminar's page doesn't list ([SDK discrepancy 21](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#21-the-flight-json-page-and-x-planes-parser-disagree)). X-Plane 12.4.4 reads it, and orders the folders alphabetically. If you give both a name and a number in raw JSON, the number wins.
 
 ### A Fuller Flight
 
@@ -309,6 +340,8 @@ fn air_start(aircraft: AircraftSpec) -> Result<(), InitFlightError> {
 
 This one starts 900 m above Seattle-Tacoma, heading south at the aircraft's normal approach speed. It's 6:30 pm local time on day 172 (late June), in real weather, with water in the fuel after 15 minutes. `AirStartSpeed` is a speed in meters per second or one of the aircraft's own (`ShortFieldApproach`, `NormalApproach`, `Cruise`).
 
+`FlightWeather::Real` doesn't say which date the real weather is for. `FlightWeather::RealAt` does: `RealWeatherClock::SimClock` gives the weather for the sim's date and time, and `RealWeatherClock::RealWorld` the weather now.
+
 **Failure names** are X-Plane's names for its systems, usually the failure dataref's name without `sim/operation/failures/rel_` (`fuel_water` for `rel_fuel_water`). X-Plane **ignores a name it doesn't know**, without refusing the flight, so check the failure dataref afterwards.
 
 ## Changing the Current Flight
@@ -328,7 +361,35 @@ fn make_it_night() {
 
 A `FlightUpdate` changes the current flight without restarting it. It can change the weight, engines, time, weather, failures, weapons, AI aircraft or an incursion. Every field is optional, and `None` (or an empty list) leaves it as it is. The aircraft and the start can't be changed this way, so start a new flight instead.
 
-`FlightUpdate` and `Flight` are marked `#[non_exhaustive]`, because later versions of the library may add fields. So you can't write one with struct syntax (`FlightUpdate { time: …, ..FlightUpdate::default() }`). Start from `FlightUpdate::default()` (or `Flight::new`) and set fields, as the sample does.
+`FlightUpdate`, `Flight`, `FlightWeight` and `AircraftSpec` are marked `#[non_exhaustive]`, because later versions of the library may add fields. So you can't write one with struct syntax (`FlightUpdate { time: …, ..FlightUpdate::default() }`). Start from `FlightUpdate::default()`, `Flight::new`, `FlightWeight::new` or `AircraftSpec::new`, and set fields, as the sample does.
+
+### Weight and Slung Loads
+
+`FlightWeight::new(payload_kg, fuel_tank_kg)` takes the kilograms at each payload station and in each fuel tank. **X-Plane needs both lists in an update too,** even to change only another weight field. So send the current ones with the change.
+
+Instead of one weight per station, `payload_total_kg` gives the whole payload, in kilograms, and X-Plane spreads it over the stations itself. With it, the station list may be empty. `payload_cg_offset_m` moves the center of gravity, in meters, positive aft, and needs `payload_total_kg`. **The CG moves much less than you ask,** because X-Plane can only move the payload between stations. In a Cessna 172 with 150 kg, +0.3 m moved it 0.074 m aft, and −0.3 m did nothing.
+
+A slung load hangs under the aircraft on a cable. `slung_load` takes an object and its weight (`SlungLoad::new(obj_path, weight_kg)`, the path relative to the X-Plane folder). `slung_weight_kg` takes only a weight, and X-Plane hangs its own red and white checkered cube. You can't set both.
+
+```rust,ignore
+/// Hang X-Plane's checkered cube under the aircraft. X-Plane needs the payload and fuel lists
+/// in any weight change, so pass the current ones.
+fn hang_a_load(payload_kg: Vec<f64>, fuel_tank_kg: Vec<f64>) -> Result<(), InitFlightError> {
+    let mut weight = FlightWeight::new(payload_kg, fuel_tank_kg);
+    weight.slung_weight_kg = Some(SLUNG_WEIGHT_KG);
+    let mut update = FlightUpdate::default();
+    update.weight = Some(weight);
+    update_flight(&update)
+}
+```
+
+**The aircraft must have a slung load set up in Plane Maker,** or nothing hangs. X-Plane accepts the flight without an error. In Plane Maker's Weight & Balance, the jettisonable load is marked SLUNG, with a maximum weight, an attach point and a cable length. None of the default aircraft the library tried had one.
+
+**X-Plane caps the weight at the aircraft's maximum** without an error. A 200 kg load on an aircraft set up for 200 lb weighed 90.7 kg.
+
+**A slung load stays.** A new flight started with the previous flight's load still hanging. A slung weight sent after that hung the cube, and the old load stayed too. So don't expect a new flight to clear one.
+
+`payload_total_kg`, `payload_cg_offset_m` and `slung_weight_kg` are sent as keys that Laminar's page doesn't list. X-Plane 12.4.4 reads them.
 
 ## Checking a Flight, and Raw JSON
 
@@ -355,7 +416,7 @@ fn raw_json() -> Result<(), InitFlightError> {
 }
 ```
 
-**X-Plane and Laminar's page disagree** in places ([SDK discrepancy 21](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#21-the-flight-json-page-and-x-planes-parser-disagree)). Some keys X-Plane reads have other names than the page says, and X-Plane refuses some combinations the page allows. The typed `Flight` uses the names X-Plane 12.4.4 reads. With raw JSON, you're on your own. X-Plane may also ignore a key it doesn't know, without saying so.
+**X-Plane and Laminar's page disagree** in places ([SDK discrepancy 21](https://github.com/inner-marker/xplm-oxide/blob/master/docs/sdk-discrepancies.md#21-the-flight-json-page-and-x-planes-parser-disagree)). Some keys X-Plane reads have other names than the page says, and X-Plane refuses some combinations the page allows. X-Plane also reads keys the page doesn't list. The typed `Flight` uses the names X-Plane 12.4.4 reads, and covers the unlisted keys that worked there: the livery number, real weather's clock, the payload total and CG offset, the slung weight and `start_with_running_engines`. With raw JSON, you're on your own. X-Plane may also ignore a key it doesn't know, without saying so.
 
 ## Moving and Changing the Aircraft
 
@@ -441,4 +502,4 @@ X-Plane also takes access back if your plugin is disabled.
 
 ## What Hasn't Been Tried
 
-`ex15_planes` has been run in X-Plane 12.4.4 on macOS, with every item in its menus. Some parts of a `Flight` had no visible effect there. Of the incursion steps, only arming did anything. This chapter's sample and fragments have been compiled, not run.
+`ex15_planes` has been run in X-Plane 12.4.4 on macOS, with every item in its menus. Some parts of a `Flight` had no visible effect there. Of the incursion steps, only arming did anything. The livery order hasn't been checked with folder names that have capitals or digits, which may sort differently. Taking a slung load off hasn't been tried. This chapter's sample and fragments have been compiled, not run.
