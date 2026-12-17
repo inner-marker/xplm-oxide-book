@@ -10,7 +10,7 @@ Dear ImGui is behind the `imgui` Cargo [feature](./Glossary.md#cargo-feature), w
 
 ```toml
 [dependencies]
-xplm-oxide = { version = "0.1", features = ["imgui"] }
+xplm-oxide = { version = "0.2", features = ["imgui"] }
 ```
 
 Three things to know:

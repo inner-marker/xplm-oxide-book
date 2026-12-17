@@ -20,6 +20,8 @@ const KSEA_LON: f64 = -122.309;
 const AIR_START_ELEVATION_M: f64 = 900.0;
 /// X-Plane's Cessna 172, relative to the X-Plane folder.
 const CESSNA: &str = "Aircraft/Laminar Research/Cessna 172 SP/Cessna_172SP.acf";
+/// The slung load's weight, in kilograms: under most aircraft's maximum, which X-Plane caps it at.
+const SLUNG_WEIGHT_KG: f64 = 50.0;
 
 fn move_the_user() {
     // To an airport, by its ID. X-Plane doesn't report an ID it doesn't know.
@@ -67,6 +69,27 @@ fn air_start(aircraft: AircraftSpec) -> Result<(), InitFlightError> {
     ));
     flight.failures = Some(failures);
     init_flight(&flight)
+}
+
+/// The Cessna in its last livery. Livery 0 is the default, and the folders are 1 onwards, so
+/// the last folder's number is the length of the list.
+fn last_livery() -> Result<AircraftSpec, String> {
+    let names = liveries(CESSNA).map_err(|err| err.to_string())?;
+    for (number, name) in (1..).zip(&names) {
+        log!("aircraft: livery {number}: {name}\n");
+    }
+    let last = u32::try_from(names.len()).map_err(|err| err.to_string())?;
+    Ok(AircraftSpec::new(CESSNA).with_livery_index(last))
+}
+
+/// Hang X-Plane's checkered cube under the aircraft. X-Plane needs the payload and fuel lists
+/// in any weight change, so pass the current ones.
+fn hang_a_load(payload_kg: Vec<f64>, fuel_tank_kg: Vec<f64>) -> Result<(), InitFlightError> {
+    let mut weight = FlightWeight::new(payload_kg, fuel_tank_kg);
+    weight.slung_weight_kg = Some(SLUNG_WEIGHT_KG);
+    let mut update = FlightUpdate::default();
+    update.weight = Some(weight);
+    update_flight(&update)
 }
 
 fn check_first(flight: &Flight) {
@@ -134,6 +157,13 @@ impl Plugin for MyPlugin {
             if let Err(err) = result {
                 log!("aircraft: {err}\n");
             }
+        }
+        match last_livery() {
+            Ok(aircraft) => log!("aircraft: {aircraft:?}\n"),
+            Err(err) => log!("aircraft: {err}\n"),
+        }
+        if let Err(err) = hang_a_load(vec![80.0], vec![50.0, 50.0]) {
+            log!("aircraft: {err}\n");
         }
         self.take_ai_aircraft(Path::new("/X-Plane 12/Aircraft/Some.acf"));
     }

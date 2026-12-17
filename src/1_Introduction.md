@@ -27,6 +27,7 @@ A [plugin](./Glossary.md#plugin) is a library that X-Plane loads and runs inside
 - **Panic catching.** A [panic](./Glossary.md#panic) in your code is caught and logged, instead of crashing X-Plane. This doesn't prevent every crash. Other kinds of bugs can still crash X-Plane.
 - **Logging** to X-Plane's [`Log.txt`](./Glossary.md#logtxt) and to a log file of the plugin's own.
 - **Optional [Dear ImGui](https://github.com/ocornut/imgui) windows**, with the `imgui` Cargo [feature](./Glossary.md#cargo-feature). Dear ImGui gives your windows buttons, sliders, text fields and other controls.
+- **Optional MP3, Ogg Vorbis and FLAC sounds**, with the `mp3`, `ogg` and `flac` features. Without them, a plugin plays WAV files and sounds made in code (see [Sound](./21_Sound.md#mp3-ogg-and-flac)).
 
 `xplm-oxide` doesn't wrap everything in the SDK. Some old parts are left out on purpose. For example, it has no OpenGL drawing, so windows draw with [Panel Graphics](./Glossary.md#panel-graphics). Panel Graphics needs X-Plane 12.4.4 (XPLM 4.4, the `xplm440` feature, on by default). Every SDK function and whether it's wrapped is listed in [`PROGRESS.md`](https://github.com/inner-marker/xplm-oxide/blob/master/PROGRESS.md).
 

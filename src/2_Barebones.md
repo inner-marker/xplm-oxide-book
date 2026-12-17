@@ -24,7 +24,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-xplm-oxide = "0.1"
+xplm-oxide = "0.2"
 ```
 
 **X-Plane loads plugins as dynamic libraries.** That's a `.dylib` on macOS, a `.dll` on Windows and a `.so` on Linux. X-Plane calls functions in them by their C names. [`cdylib`](./Glossary.md#cdylib) tells Cargo to build that kind of library.
