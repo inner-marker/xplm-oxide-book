@@ -26,6 +26,10 @@ uom = "0.38"
 
 [features]
 imgui = ["xplm-oxide/imgui"]
+# Compressed sounds (chapter 21): pure Rust, no extra tools needed.
+mp3 = ["xplm-oxide/mp3"]
+ogg = ["xplm-oxide/ogg"]
+flac = ["xplm-oxide/flac"]
 
 # AGENTS.md's code sample rules, as lints: no panics, no `as`, SAFETY comments, no stdout.
 [lints.clippy]
@@ -216,6 +220,11 @@ crate-type = ["cdylib"]
 [[example]]
 name = "ch21_fragments"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "ch21_compressed_fragments"
+crate-type = ["cdylib"]
+required-features = ["ogg"]
 
 [[example]]
 name = "ch22_map"

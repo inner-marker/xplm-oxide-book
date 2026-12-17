@@ -263,7 +263,7 @@ The sample makes a triangle wave with integer arithmetic, so it needs no convers
 
 `PcmSound` is cheap to clone and to play many times, because the samples are shared, not copied. The sample makes the tone once, in `plugin_start`, and plays it from the menu.
 
-### From a WAV file
+### From a Sound File
 
 A plugin's own sound files go in its `assets/` folder, installed with it (see [the appendix](./Appendix_Building_and_Shipping.md#assets)). `plugin_folder()` gives the plugin's folder. The plugin reads the file itself, so a full path is fine:
 
@@ -280,7 +280,48 @@ fn load_chime() -> Result<PcmSound, String> {
 }
 ```
 
-`PcmSound::from_wav(bytes)` reads a WAV file's bytes and converts them to 16 bits. It reads 8-, 16-, 24- or 32-bit integer samples, or 32-bit float, mono or stereo. A compressed WAV, or more than two channels, is `SoundError::BadFormat`, saying what it found. Other formats (MP3, Ogg) aren't read, so convert them to WAV first.
+`PcmSound::from_wav(bytes)` reads a WAV file's bytes and converts them to 16 bits. It reads 8-, 16-, 24- or 32-bit integer samples, or 32-bit float, mono or stereo. A compressed WAV, or more than two channels, is `SoundError::BadFormat`, saying what it found.
+
+### MP3, Ogg and FLAC
+
+Three more functions read compressed files. Each needs its own Cargo [feature](./Glossary.md#cargo-feature), off by default:
+
+| Format | Function | Feature |
+| --- | --- | --- |
+| WAV | `PcmSound::from_wav` | none, always there |
+| MP3 | `PcmSound::from_mp3` | `mp3` |
+| Ogg Vorbis | `PcmSound::from_ogg` | `ogg` |
+| FLAC | `PcmSound::from_flac` | `flac` |
+
+They work on any X-Plane 12. Turn on the ones you need in `Cargo.toml`. The default features stay on:
+
+```toml
+[dependencies]
+xplm-oxide = { version = "0.2", features = ["ogg"] }
+```
+
+The files are decoded by [symphonia](https://crates.io/crates/symphonia) 0.6, written in Rust, under the MPL-2.0 license. Each feature builds only its own decoder, so a plugin that reads Ogg files doesn't carry an MP3 decoder.
+
+Loading one looks like loading a WAV file:
+
+```rust,ignore
+/// A looping wind sound in the plugin's `assets/` folder: `<plugin folder>/assets/wind.ogg`.
+/// Needs the `ogg` feature.
+fn load_wind() -> Result<PcmSound, String> {
+    let path = plugin_folder()
+        .ok_or("X-Plane has no path for this plugin")?
+        .join("assets")
+        .join("wind.ogg");
+    let bytes = std::fs::read(&path).map_err(|err| format!("{}: {err}", path.display()))?;
+    PcmSound::from_ogg(&bytes).map_err(|err| format!("{}: {err}", path.display()))
+}
+```
+
+**Each function reads its own format only.** `from_mp3` refuses a FLAC file, even with both features on, and `from_ogg` reads Vorbis, not Opus. The sound must be mono or stereo. Anything else is `SoundError::BadFormat`, with the reason: the wrong format, more than two channels, a sample rate or channel count that changes partway through, or a damaged or cut-off file. A damaged packet inside an otherwise good file is skipped without a word, so you may hear a glitch instead of getting an error.
+
+MP3 and Ogg encoders add a little silence at the start and end of a file. It's trimmed, so a sound starts on time.
+
+**A file is decoded whole when it's loaded.** It takes as much memory as the same sound as a WAV file, about 10 MB a minute of stereo at 44.1 kHz. A compressed file is smaller on disk, not in memory. So load sounds once, at start-up, as the sample does with its tone, and keep the `PcmSound`. Use mono for sounds placed in 3D: it's half the size, and it's what X-Plane spreads between the speakers by where the sound is (see [above](#sounds-are-samples)).
 
 ## Playing
 
@@ -413,4 +454,4 @@ The [SDK](./Glossary.md#sdk) also gives raw FMOD pointers (`XPLMGetFMODStudio`, 
 
 ## What Hasn't Been Tried
 
-`ex17_jumping_giant` and the library's test bench have been run in X-Plane 12 on macOS. A WAV file loads, plays on the UI bus and in 3D with a fade distance, and the completion closure runs once, after finishing or stopping. This chapter's sample and fragments have been compiled, not run. The tone, the looping and the cone haven't been heard.
+`ex17_jumping_giant` and the library's test bench have been run in X-Plane 12 on macOS. A WAV file loads, plays on the UI bus and in 3D with a fade distance, and the completion closure runs once, after finishing or stopping. The test bench also loads and plays an MP3, an Ogg Vorbis and a FLAC file. This chapter's sample and fragments have been compiled, not run. The tone, the looping and the cone haven't been heard.
